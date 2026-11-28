@@ -1,4 +1,4 @@
-// Openverse search URLs and the parsing/validation of its answers.
+// Openverse and Myinstants search URLs and the parsing/validation of its answers.
 #include "sound_catalog.h"
 
 #include <gtest/gtest.h>
@@ -29,7 +29,7 @@ TEST(SoundCatalog, SearchUrlEncodesTheQueryAndRestrictsLicenses) {
     EXPECT_NE(url.find("license=cc0,pdm"), std::string::npos);
     EXPECT_NE(url.find("length=shortest"), std::string::npos);
     EXPECT_NE(url.find("page=2"), std::string::npos);
-    EXPECT_NE(OpenverseSearchUrl("x", 999).find("page=20"), std::string::npos);
+    EXPECT_NE(OpenverseSearchUrl("x", 999).find("&page=12"), std::string::npos);
 }
 
 TEST(SoundCatalog, KeepsOnlySafeFreeDownloadableItems) {
@@ -83,7 +83,72 @@ TEST(SoundCatalog, DownloadsOnlyFromKnownHostsOverHttps) {
     EXPECT_FALSE(IsAllowedLinkUrl("javascript:alert(1)"));
 }
 
-TEST(SoundCatalog, CatalogIdsAreUuids) {
+TEST(SoundCatalog, MyInstantsSearchUrlEncodesTheQuery) {
+    EXPECT_EQ(MyInstantsSearchUrl("air horn&x", 2),
+              "https://www.myinstants.com/api/v1/instants/?format=json&name=air%20horn%26x&page=2");
+    EXPECT_TRUE(MyInstantsSearchUrl("x", 999).ends_with("&page=12"));
+}
+
+TEST(SoundCatalog, KeepsOnlySafeMyInstantsItems) {
+    const auto item = [](const char* slug, const char* sound) {
+        return json{{"name", "Bruh"}, {"slug", slug}, {"sound", sound}, {"image", nullptr}};
+    };
+    json answer = {
+        {"count", 25},
+        {"next", "https://www.myinstants.com/api/v1/instants/?format=json&name=bruh&page=2"},
+        {"previous", nullptr},
+        {"results",
+         {item("bruh-1_a", "https://www.myinstants.com/media/sounds/bruh.MP3"),
+          item("../../evil", "https://www.myinstants.com/media/sounds/a.mp3"),
+          item("", "https://www.myinstants.com/media/sounds/b.mp3"),
+          item("other-host", "https://evil.example/media/sounds/c.mp3"),
+          item("plain-http", "http://www.myinstants.com/media/sounds/d.mp3"),
+          item("other-path", "https://www.myinstants.com/add/e.mp3"),
+          item("not-audio", "https://www.myinstants.com/media/sounds/f.exe"),
+          item("no-extension", "https://www.myinstants.com/media/sounds/g"), json("text")}},
+    };
+    auto page = ParseMyInstantsResults(answer.dump(), 1);
+    ASSERT_TRUE(page.has_value());
+    EXPECT_EQ(page->result_count, 25u);
+    EXPECT_EQ(page->page_count, 2u);
+    ASSERT_EQ(page->items.size(), 1u);
+    EXPECT_EQ(page->items[0].id, "mi-bruh-1_a");
+    EXPECT_EQ(page->items[0].title, "Bruh");
+    EXPECT_EQ(page->items[0].filetype, "mp3");
+    EXPECT_EQ(page->items[0].source, "myinstants");
+    EXPECT_EQ(page->items[0].license, "unknown");
+    EXPECT_EQ(page->items[0].landing_url, "https://www.myinstants.com/en/instant/bruh-1_a/");
+    EXPECT_TRUE(IsAllowedLinkUrl(page->items[0].landing_url));
+
+    EXPECT_EQ(ParseMyInstantsResults(answer.dump(), kCatalogMaxPage)->page_count, kCatalogMaxPage);
+    answer["next"] = nullptr;
+    EXPECT_EQ(ParseMyInstantsResults(answer.dump(), 3)->page_count, 3u);
+    EXPECT_FALSE(ParseMyInstantsResults("<html>", 1).has_value());
+    EXPECT_FALSE(ParseMyInstantsResults(R"({"detail":"Invalid page."})", 1).has_value());
+}
+
+TEST(SoundCatalog, MergeAlternatesAndKeepsTheRest) {
+    const auto items = [](std::vector<std::string> ids) {
+        std::vector<CatalogItem> result;
+        for (const std::string& id : ids) {
+            result.emplace_back().id = id;
+        }
+        return result;
+    };
+    std::string order;
+    for (const CatalogItem& item : MergeResults(items({"a", "b", "c", "d"}), items({"1", "2"}))) {
+        order += item.id;
+    }
+    EXPECT_EQ(order, "a1b2cd");
+    EXPECT_EQ(MergeResults({}, items({"1"})).size(), 1u);
+}
+
+TEST(SoundCatalog, CatalogIdsAreUuidsOrMyInstantsSlugs) {
+    EXPECT_TRUE(IsValidCatalogId("mi-air-horn_2"));
+    EXPECT_FALSE(IsValidCatalogId("mi-"));
+    EXPECT_FALSE(IsValidCatalogId("mi-..\\x"));
+    EXPECT_FALSE(IsValidCatalogId("mi-a/b"));
+    EXPECT_FALSE(IsValidCatalogId("mi-" + std::string(101, 'a')));
     EXPECT_TRUE(IsValidCatalogId("d2c87ca6-ec3e-4963-9407-5684c36cfadc"));
     EXPECT_FALSE(IsValidCatalogId("D2C87CA6-EC3E-4963-9407-5684C36CFADC"));
     EXPECT_FALSE(IsValidCatalogId("..\\..\\..\\windows\\x"));

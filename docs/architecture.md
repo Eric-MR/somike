@@ -8,7 +8,7 @@
 |   WebWindow (WebView2 UI) + SoundboardBridge (hotkeys, sb.* JSON)    |
 |     -> AppController (UI-free app logic, settings)                   |
 |          |- Soundboard (library, decode cache, Openverse, downloads)  |
-|          |     |- dsp::VoiceMixer  (up to 16 voices)                 |
+|          |     |- dsp::VoiceMixer  (5 ms fades)                      |
 |          |     '- core::RenderStream -> speakers (monitor, optional) |
 |          '- core::Router                                             |
 |               |- core::LoopbackCapture  <- WASAPI process loopback   |
@@ -45,7 +45,7 @@ somike-apoctl.exe (elevated via UAC, one-time):
 | `somike::core` | Device + session enumeration, process-loopback capture, `Router` (ring producer, mixes the soundboard in), audio file decoding (Media Foundation), `RenderStream` (playback on the default device), settings, injector status, elevated-tool launcher | common, dsp, installer |
 | `somike_apo.dll` | COM APO shell around `dsp::Injector` | dsp, common |
 | `somike-apoctl.exe` | CLI: list/status/install/uninstall | core, installer |
-| `somike_app_core` | `AppController` (plug-and-play logic: app grouping by process tree, live state machine with auto re-attach), `app_state` (the UI JSON contract, unit-tested), icon cache; `Soundboard` (library file, imports, decode cache, Openverse catalogue, WinHTTP downloads, background `TaskRunner`) | core |
+| `somike_app_core` | `AppController` (plug-and-play logic: app grouping by process tree, live state machine with auto re-attach), `app_state` (the UI JSON contract, unit-tested), icon cache; `Soundboard` (library file, imports, decode cache, Openverse and Myinstants catalogue, WinHTTP downloads, background `TaskRunner`) | core |
 | `somike.exe` | `WebWindow`: Win32 window hosting WebView2; serves the embedded HTML UI (`src/app/ui`) from `https://app.somike/` with a strict CSP, bridges JSON messages | app_core, WebView2 loader (static) |
 
 Rules of thumb: logic goes into the lowest layer that can hold it, and pure

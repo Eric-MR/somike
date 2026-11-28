@@ -93,19 +93,24 @@ a click or a global hotkey, whether or not an app is live at the same time.
   WMA (Ogg/Opus with the free *Web Media Extensions* from the Microsoft
   Store). Files are copied into `%LOCALAPPDATA%\Somike\Soundboard`, so the
   board keeps working when the originals move. Up to 5 minutes per sound.
-- **Free sound effects**: **Get sounds** searches thousands of short effects
-  on [Freesound](https://freesound.org) and
-  [Wikimedia Commons](https://commons.wikimedia.org) through
-  [Openverse](https://openverse.org). Only public-domain (CC0) sounds are
-  offered, so they are free to use in any voice chat without giving credit.
-  ▶ lets you listen first (only you hear it); the credit of every downloaded
-  sound is kept and shown.
+- **Sound effects online**: **Get sounds** searches as you type on
+  [Myinstants](https://www.myinstants.com) as well as
+  [Freesound](https://freesound.org) and
+  [Wikimedia Commons](https://commons.wikimedia.org) (through
+  [Openverse](https://openverse.org)). Every result shows its source; click
+  it to open the sound's page. Freesound and Wikimedia results are limited to
+  public-domain (CC0) sounds, free to use without giving credit. **Myinstants
+  sounds are user uploads with no licence information**: they can be
+  copyrighted or explicit, so check before you use them in public. ▶ lets
+  you listen first (only you hear it); the source of every downloaded sound
+  is kept and shown.
 - **Hotkeys**: every sound can get one (e.g. *Num 1*, *F13*, *Ctrl+Alt+1*),
   plus one to stop all sounds. They work in every app, also in games.
 - **Hear them myself**: sounds also play on your speakers/headphones, with
   their own volume, separate from how loud they are in the mic.
-- Click a playing sound to stop it; edit name, icon, colour, volume and hotkey
-  with **⋯** (or a right-click).
+- **One sound at a time**: every click or hotkey press starts the sound from
+  the beginning and stops any other one. **■** on a playing sound stops it.
+- Edit name, icon, colour, volume and hotkey with **⋯** (or a right-click).
 
 ## Building from source
 

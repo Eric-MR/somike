@@ -5,7 +5,8 @@
 // Native -> UI (WebView2 PostWebMessageAsJson):
 //   {"type":"sb.library","library":{"ready":true,"settings":{...},"sounds":[...]}}   when it changes
 //   {"type":"sb.playing","playing":[{"id":"...","pos":1200,"len":2571}],"loading":["..."]}
-//   {"type":"sb.results","query":"air horn","page":1,"pageCount":10,"total":188,"error":"","items":[...]}
+//   {"type":"sb.results","query":"air horn","page":1,"pageCount":10,"total":188,"error":"",
+//    "warning":"","items":[{"id","title","creator","license","source","url","durationMs","state"}]}
 //   {"type":"sb.online","id":"<catalog id>","state":"idle|loading|previewing|adding|added|failed"}
 // UI -> native (chrome.webview.postMessage):
 //   {"cmd":"sb.play","id"}  {"cmd":"sb.stop","id"}  {"cmd":"sb.stopAll"}  {"cmd":"sb.test","id"}

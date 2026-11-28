@@ -21,6 +21,8 @@
   const ICON_DOTS = '<svg viewBox="0 0 20 20"><circle cx="5" cy="10" r="1.5" fill="currentColor"/><circle cx="10" cy="10" r="1.5" fill="currentColor"/><circle cx="15" cy="10" r="1.5" fill="currentColor"/></svg>';
   const ICON_PLAY = '<svg viewBox="0 0 20 20"><path d="M6.5 4.5v11l9-5.5z" fill="currentColor"/></svg>';
   const ICON_STOP = '<svg viewBox="0 0 20 20"><rect x="5.5" y="5.5" width="9" height="9" rx="1.5" fill="currentColor"/></svg>';
+  const LIVE_SEARCH_DELAY_MS = 400;  // pause in typing; the online sources limit requests
+  const LIVE_SEARCH_MIN_CHARS = 2;
   const MOD = { alt: 1, ctrl: 2, shift: 4, win: 8 };
 
   const sb = {
@@ -32,6 +34,8 @@
     capture: null,       // { target: soundId | "" (stop-all key), button }
     searching: null,     // { query, page } while a search runs
     results: null,       // { query, page, pageCount, total, items }
+    liveTimer: 0,        // pending search while typing
+    lastWarning: "",     // shown once, not again on every keystroke
     online: new Map(),   // catalog id -> state
     lastPadsHtml: "",
     raf: 0,
@@ -126,6 +130,7 @@
         <span class="sb-pad-progress" aria-hidden="true"><i></i></span>
       </button>
       <button type="button" class="icon-btn sb-pad-edit" data-action="edit" aria-label="${esc(`Edit ${s.name}`)}" title="Edit, hotkey, delete">${ICON_DOTS}</button>
+      <button type="button" class="icon-btn sb-pad-stop" data-action="stop" aria-label="${esc(`Stop ${s.name}`)}" title="Stop this sound">${ICON_STOP}</button>
     </div>`;
   }
 
@@ -217,9 +222,7 @@
       resetDelete();
     }
     if (sheet.id === "sb-browse-sheet") {
-      for (const [id, state] of sb.online) {
-        if (state === "previewing" || state === "loading") send("sb.preview", { id });  // toggles it off
-      }
+      stopPreviewsExcept([]);
     }
     if (sheetReturnFocus && document.contains(sheetReturnFocus)) sheetReturnFocus.focus();
   }
@@ -268,7 +271,7 @@
 
     const credit = $("sb-edit-credit");
     if (s.credit && (s.credit.title || s.credit.creator)) {
-      const license = (s.credit.license || "").toUpperCase().replace("PDM", "Public domain");
+      const license = licenseName(s.credit.license);
       const link = s.credit.url ? ` · <button type="button" class="link" data-link="${esc(s.credit.url)}">source</button>` : "";
       credit.innerHTML = `<b>${esc(s.credit.title)}</b>${s.credit.creator ? ` by ${esc(s.credit.creator)}` : ""} · ${esc(license)}${link}`;
       credit.hidden = false;
@@ -393,15 +396,55 @@
     $("sb-query").focus();
   }
 
-  function search(query, page = 1) {
-    query = query.trim();
+  // A preview whose row disappears could not be stopped any more.
+  function stopPreviewsExcept(items) {
+    for (const [id, state] of sb.online) {
+      if ((state === "previewing" || state === "loading") && !items.some((item) => item.id === id)) send("sb.preview", { id });  // toggles it off
+    }
+  }
+
+  // Like CleanText() in the app, so its answers match the query.
+  const cleanQuery = (text) => text.replace(/\s+/g, " ").trim();
+
+  function setResultsBusy(busy) {
+    $("sb-results").setAttribute("aria-busy", String(busy));
+    const more = $("sb-results").querySelector(".sb-more .btn");
+    if (more) more.disabled = busy;
+  }
+
+  // Searches while typing, after a short pause.
+  function liveSearch() {
+    clearTimeout(sb.liveTimer);
+    const query = cleanQuery($("sb-query").value);
+    if ([...query].length < LIVE_SEARCH_MIN_CHARS) {
+      sb.searching = null;  // ignore an answer still on its way
+      sb.results = null;
+      stopPreviewsExcept([]);
+      for (const chip of $("sb-chips").children) chip.setAttribute("aria-pressed", "false");
+      setResultsBusy(false);
+      renderResultsIntro();
+      return;
+    }
+    sb.liveTimer = setTimeout(() => {
+      const current = sb.searching || sb.results;
+      if (!current || current.query !== query) search(query, 1, true);
+    }, LIVE_SEARCH_DELAY_MS);
+  }
+
+  function search(query, page = 1, live = false) {
+    query = cleanQuery(query);
     if (!query) return;
+    if (page === 1) clearTimeout(sb.liveTimer);
     sb.searching = { query, page };
-    $("sb-query").value = query;
+    if (page === 1 && !live) $("sb-query").value = query;  // never change the text while typing
     for (const chip of $("sb-chips").children) chip.setAttribute("aria-pressed", String(chip.textContent.toLowerCase() === query.toLowerCase()));
     if (page === 1) {
-      $("sb-results").innerHTML = '<div class="sb-skeleton"></div>'.repeat(6);
-      $("sb-results").scrollTop = 0;
+      setResultsBusy(true);
+      // While typing, the old results stay (dimmed) until the new ones arrive.
+      if (!live || !$("sb-results").querySelector(".sb-result")) {
+        $("sb-results").innerHTML = '<div class="sb-skeleton"></div>'.repeat(6);
+        $("sb-results").scrollTop = 0;
+      }
     } else {
       const more = $("sb-results").querySelector(".sb-more .btn");
       if (more) { more.disabled = true; more.textContent = "Loading…"; }
@@ -412,6 +455,11 @@
   function showResults(m) {
     if (!sb.searching || m.query !== sb.searching.query || m.page !== sb.searching.page) return;  // outdated
     sb.searching = null;
+    setResultsBusy(false);
+    if (m.page === 1) {
+      stopPreviewsExcept(m.items);
+      $("sb-results").scrollTop = 0;
+    }
     if (m.error) {
       if (m.page > 1 && sb.results) {
         notify(m.error, "err");
@@ -423,6 +471,8 @@
         <div><button type="button" class="btn btn-small" data-retry="${esc(m.query)}">Try again</button></div></div>`;
       return;
     }
+    if (m.warning && m.warning !== sb.lastWarning) notify(m.warning, "err");
+    sb.lastWarning = m.warning || "";
     for (const item of m.items) sb.online.set(item.id, item.state);
     if (m.page === 1 || !sb.results) sb.results = { query: m.query, page: m.page, pageCount: m.pageCount, total: m.total, items: m.items };
     else Object.assign(sb.results, { page: m.page, pageCount: m.pageCount, items: sb.results.items.concat(m.items) });
@@ -430,18 +480,29 @@
   }
 
   function renderResultsIntro() {
-    $("sb-results").innerHTML = `<div class="sb-results-note"><b>Thousands of free sound effects</b>
-      Pick a category above or search in English. Listen first, then add the ones you like.</div>`;
+    $("sb-results").innerHTML = `<div class="sb-results-note"><b>Thousands of sound effects</b>
+      Just start typing (in English), or pick a category above. Listen first, then add the ones you like.</div>`;
+  }
+
+  const SOURCES = { freesound: "Freesound", wikimedia_audio: "Wikimedia", myinstants: "Myinstants" };
+  const licenseName = (license) =>
+    ({ cc0: "CC0", pdm: "Public domain", unknown: "Licence unknown" })[license] || String(license || "").toUpperCase();
+
+  function sourceHtml(item) {
+    const name = SOURCES[item.source] || item.source || "Unknown source";
+    const attrs = `class="sb-source" data-source="${esc(item.source)}"`;
+    return item.url
+      ? `<button type="button" ${attrs} data-link="${esc(item.url)}" title="${esc(`Open this sound on ${name}`)}">${esc(name)}</button>`
+      : `<span ${attrs}>${esc(name)}</span>`;
   }
 
   function resultHtml(item) {
     const state = sb.online.get(item.id) || item.state || "idle";
-    const meta = [formatDuration(item.durationMs), item.creator && `by ${item.creator}`,
-      item.license === "pdm" ? "Public domain" : "CC0", item.source === "wikimedia_audio" ? "Wikimedia" : item.source === "freesound" ? "Freesound" : ""]
+    const meta = [item.durationMs ? formatDuration(item.durationMs) : "", licenseName(item.license), item.creator && `by ${item.creator}`]
       .filter(Boolean).join(" · ");
     return `<div class="sb-result" data-id="${esc(item.id)}" data-state="${esc(state)}">
       <button type="button" class="sb-listen" data-action="preview" aria-label="${esc(`Listen to ${item.title}`)}" title="Listen (only you hear it)">${state === "previewing" ? ICON_STOP : ICON_PLAY}</button>
-      <div class="sb-result-text"><b title="${esc(item.title)}">${esc(item.title)}</b><small>${esc(meta)}</small></div>
+      <div class="sb-result-text"><b title="${esc(item.title)}">${esc(item.title)}</b><div class="sb-result-meta">${sourceHtml(item)}<small title="${esc(meta)}">${esc(meta)}</small></div></div>
       <button type="button" class="btn btn-small sb-result-add" data-action="add">${addLabel(state)}</button>
     </div>`;
   }
@@ -455,7 +516,7 @@
     const r = sb.results;
     if (!r) return renderResultsIntro();
     if (!r.items.length) {
-      $("sb-results").innerHTML = `<div class="sb-results-note"><b>No free sounds for “${esc(r.query)}”</b>Try another word, in English (e.g. “horn” instead of “air horn sound”).</div>`;
+      $("sb-results").innerHTML = `<div class="sb-results-note"><b>No sounds for “${esc(r.query)}”</b>Try another word, in English (e.g. “horn” instead of “air horn sound”).</div>`;
       return;
     }
     const more = r.page < r.pageCount ? '<div class="sb-more"><button type="button" class="btn btn-small" data-more>Show more</button></div>' : "";
@@ -527,7 +588,10 @@
       const pad = e.target.closest(".sb-pad");
       if (!button || !pad) return;
       if (button.dataset.action === "edit") openEdit(pad.dataset.id);
-      else send("sb.play", { id: pad.dataset.id });
+      else if (button.dataset.action === "stop") {
+        pad.querySelector(".sb-pad-main").focus();  // the stop button is about to hide
+        send("sb.stop", { id: pad.dataset.id });
+      } else send("sb.play", { id: pad.dataset.id });
     });
     $("sb-pads").addEventListener("contextmenu", (e) => {
       const pad = e.target.closest(".sb-pad");
@@ -619,6 +683,7 @@
       e.preventDefault();
       search($("sb-query").value);
     });
+    $("sb-query").addEventListener("input", liveSearch);
     $("sb-results").addEventListener("click", (e) => {
       const retry = e.target.closest("[data-retry]");
       if (retry) return search(retry.dataset.retry);
@@ -715,8 +780,8 @@
     play(id) {
       const s = this.lib.sounds.find((x) => x.id === id);
       if (!s) return;
-      if (this.voices.has(id)) this.voices.delete(id);
-      else this.voices.set(id, { start: performance.now(), len: s.durationMs });
+      this.voices.clear();  // one sound at a time; a press starts it over
+      this.voices.set(id, { start: performance.now(), len: s.durationMs });
       if (!this.timer) this.timer = setInterval(() => this.pushPlaying(), 250);
       this.pushPlaying();
     },
@@ -733,6 +798,7 @@
       const s = this.lib.sounds.find((x) => x.id === m.id);
       switch (m.cmd) {
         case "sb.play": this.play(m.id); return;
+        case "sb.stop": this.voices.delete(m.id); this.pushPlaying(); return;
         case "sb.stopAll": this.voices.clear(); this.pushPlaying(); return;
         case "sb.test": notify("Plays only on your speakers in the real app"); return;
         case "sb.import": this.drop(["My recording.mp3"]); return;
@@ -753,8 +819,9 @@
               id: `00000000-0000-0000-0000-${String(m.page * 100 + i).padStart(12, "0")}`,
               title: `${m.query} ${["(short)", "loud", "classic", "01", "reverb", "far away"][i % 6]}`.trim(),
               creator: ["mcpable", "zar.265", "InspectorJ", "qubodup"][i % 4], license: i % 5 ? "cc0" : "pdm",
-              source: i % 4 ? "freesound" : "wikimedia_audio", durationMs: 800 + i * 900, state: "idle",
-            }));
+              source: i % 4 ? "freesound" : "wikimedia_audio", url: "https://freesound.org/", durationMs: 800 + i * 900, state: "idle",
+            })).map((item, i) => (i % 2 ? { ...item, id: `mi-mock-${m.page}-${i}`, creator: "", license: "unknown",
+              source: "myinstants", url: "https://www.myinstants.com/", durationMs: 0 } : item));
             receive({ type: "sb.results", query: m.query, page: m.page, pageCount: 3, total: 36, error: "", items });
           }, 450);
           return;

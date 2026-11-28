@@ -23,17 +23,19 @@ struct VoiceInfo {
     std::size_t length = 0;    // frames in the clip
 };
 
-// The soundboard's mixer: any number of clips at once, one voice per sound.
+// The soundboard's mixer: any number of clips at once, one voice per sound
+// (plus short fade-outs). The soundboard itself plays one sound at a time.
 //
 // Control (Play/Stop/gains) comes from the UI thread, MixInto() from an
 // audio thread; a short mutex serialises them. This runs in the app process,
 // never inside audiodg.exe, so a lock on the producer side is acceptable.
 class VoiceMixer {
 public:
-    static constexpr std::size_t kMaxVoices = 16;
+    static constexpr std::size_t kMaxVoices = 16;    // including voices that are fading out
     static constexpr std::size_t kFadeFrames = 240;  // 5 ms fade on stop: no click
 
-    // Starts `clip` for `sound_id`, restarting it if it is already playing.
+    // Starts `clip` for `sound_id` from the beginning; if it is already
+    // playing, the old voice fades out. Other sounds keep playing.
     // With kMaxVoices voices busy, the oldest one is dropped.
     void Play(std::uint32_t sound_id, ClipPtr clip, float gain);
     // Fades the sound out. Unknown ids are ignored.
@@ -58,12 +60,10 @@ private:
         std::size_t position = 0;
         float gain = 1.0f;
         std::size_t fade_left = 0;  // > 0: fading out, frames remaining
-        std::uint64_t started = 0;  // order of Play() calls, to drop the oldest
     };
 
     mutable std::mutex mutex_;
-    std::vector<Voice> voices_;
-    std::uint64_t play_counter_ = 0;
+    std::vector<Voice> voices_;  // in Play() order, oldest first
     float master_target_ = 1.0f;
     float master_current_ = 1.0f;
 };

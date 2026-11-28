@@ -69,9 +69,62 @@ const cases = [
   },
   // Soundboard tab (soundboard.js mock: board=empty, sheet=browse|edit).
   { name: "sb-board", scenario: "ready", tab: "sounds" },
+  {
+    // One sound at a time, also when spammed; the stop button covers nothing.
+    name: "sb-playing", scenario: "ready", tab: "sounds",
+    after: `for (let i = 0; i < 2; i++) for (const el of document.querySelectorAll(".sb-pad-main")) el.click();
+      document.querySelector(".sb-pad-main").click();
+      document.querySelector(".sb-pad-main").click();
+      const playing = [...document.querySelectorAll('.sb-pad[data-playing="true"]')];
+      if (playing.length !== 1 || playing[0] !== document.querySelector(".sb-pad")) console.error("not exactly the last pressed pad plays");
+      for (const pad of document.querySelectorAll(".sb-pad")) {
+        const was = pad.dataset.playing;
+        pad.dataset.playing = "true";
+        const a = pad.querySelector(".sb-pad-stop").getBoundingClientRect();
+        if (!a.width) console.error("a playing pad has no stop button");
+        for (const el of pad.querySelectorAll(".sb-pad-meta > *, .sb-pad-edit")) {
+          const b = el.getBoundingClientRect();
+          if (b.width && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
+            console.error("the stop button covers: " + (el.textContent || el.className));
+        }
+        pad.dataset.playing = was;
+      }`,
+  },
   { name: "sb-empty", scenario: "ready", tab: "sounds", query: "&board=empty" },
   { name: "sb-not-ready", scenario: "setup", tab: "sounds" },
   { name: "sb-browse", scenario: "ready", tab: "sounds", query: "&sheet=browse" },
+  {
+    name: "sb-results", scenario: "ready", tab: "sounds", query: "&sheet=browse", waitFor: ".sb-result",
+    late: `for (const row of document.querySelectorAll(".sb-result")) {
+        const label = row.querySelector(".sb-source");
+        if (!label || !label.textContent || label.scrollWidth > label.clientWidth + 1) console.error("a result does not show its source");
+      }
+      if (!document.querySelector('.sb-source[data-source="myinstants"]')) console.error("no Myinstants result");`,
+  },
+  {
+    // Typing alone searches: once, after a pause, without touching the text.
+    name: "sb-live-search", scenario: "ready", tab: "sounds", waitFor: '.sb-result b[title^="drum roll"]',
+    after: `document.getElementById("sb-browse").click();
+      window.seen = new Set();
+      new MutationObserver(() => document.querySelectorAll(".sb-result b").forEach((b) => seen.add(b.title.replace(/ (\\(short\\)|loud|classic|01|reverb|far away)$/, ""))))
+        .observe(document.getElementById("sb-results"), { childList: true });
+      [..."drum  roll "].forEach((c, i) => setTimeout(() => {
+        const input = document.getElementById("sb-query");
+        input.value += c;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      }, i * 50))`,
+    late: `if (document.getElementById("sb-query").value !== "drum  roll ") console.error("live search changed the typed text");
+      if ([...seen].join() !== "drum roll") console.error("searched for unfinished text: " + [...seen].join());
+      if (document.getElementById("sb-results").getAttribute("aria-busy") !== "false") console.error("results still look busy");`,
+  },
+  {
+    // Clearing the text drops the results and any answer still on its way.
+    name: "sb-live-clear", scenario: "ready", tab: "sounds", query: "&sheet=browse", waitFor: "body[data-cleared]",
+    after: `const q = document.getElementById("sb-query"); q.value = "";
+      q.dispatchEvent(new Event("input", { bubbles: true }));
+      setTimeout(() => { document.body.dataset.cleared = ""; }, 700)`,
+    late: `if (document.querySelector(".sb-result, .sb-skeleton") || !document.querySelector(".sb-results-note")) console.error("cleared search still shows results");`,
+  },
   { name: "sb-edit", scenario: "ready", tab: "sounds", query: "&sheet=edit" },
 ];
 
@@ -208,6 +261,13 @@ try {
       await loaded;
       if (c.apply) await evaluate(`${c.apply}; mock.push(); true`);
       if (c.after) await evaluate(`${c.after}; true`);
+      // Content the mock delivers late: wait for it, then run its checks.
+      for (let i = 0; c.waitFor && i < 40; i++) {
+        if (await evaluate(`!!document.querySelector(${JSON.stringify(c.waitFor)})`)) break;
+        if (i === 39) consoleMessages.push(`${c.waitFor} never appeared`);
+        await new Promise((r) => setTimeout(r, 50));
+      }
+      if (c.late) await evaluate(`${c.late}; true`);
       await new Promise((r) => setTimeout(r, 150));
       const issues = await evaluate(checkLayout);
       const shot = await call("Page.captureScreenshot", { format: "png" });

@@ -6,6 +6,28 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Soundboard: **Get sounds** also searches and downloads from
+  [Myinstants](https://www.myinstants.com). Its sounds are user uploads
+  without licence information and are marked **Licence unknown**.
+- Soundboard: every search result shows its source (Myinstants, Freesound or
+  Wikimedia) and links to the sound's page. If one source is down, the results
+  of the other are still shown.
+
+### Changed
+- Soundboard: **Get sounds** searches while you type; Enter is no longer
+  needed. It waits for a short pause (0.4 s, at least 2 characters) to respect
+  the limits of the online sources, and skips outdated searches.
+- Soundboard: one press restarts a playing sound from the beginning instead of
+  stopping it, so it can be spammed. Only one sound plays at a time. A **■**
+  button on a playing sound stops it.
+
+### Fixed
+- Soundboard search: a search text with repeated spaces no longer loads
+  forever, and new results stop a preview that is no longer listed.
+- Soundboard search: **Show more** stays within the 240 results Openverse
+  serves without an account.
+
 ## [0.2.0-beta.3] - 2026-11-28
 
 Third public pre-release (**beta, not finished**): the soundboard.
