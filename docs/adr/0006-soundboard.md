@@ -27,7 +27,9 @@ needs no account or API key in the binary.
 ## Decision
 
 **Mix in the app, keep one writer.** `core::Router` gets a second source,
-`dsp::VoiceMixer` (up to 16 voices, one per sound, 5 ms fades):
+`dsp::VoiceMixer` (up to 16 voices, 5 ms fades). The soundboard plays one
+sound at a time: a press fades out the current sound and starts the new one
+from the beginning. The mixer is read in two ways:
 
 - While app audio flows, the capture thread mixes the voices into each block
   before writing it, so sounds follow the capture clock.
@@ -50,12 +52,22 @@ Files are decoded once with Media Foundation (`IMFSourceReader`, every format
 Windows can play) and converted offline to the canonical 48 kHz stereo float
 with a windowed-sinc resampler, so the real-time paths only add samples.
 
-**Downloads: Openverse, CC0 and public domain only.** The catalogue searches
-the anonymous Openverse API (`api.openverse.org/v1/audio`) with
+**Downloads: Openverse (CC0 and public domain only) and Myinstants.** The
+catalogue searches the anonymous Openverse API (`api.openverse.org/v1/audio`) with
 `license=cc0,pdm` and short lengths, which covers Freesound and Wikimedia
 Commons. Downloads are restricted to https URLs on `freesound.org` and
 `wikimedia.org`, size-capped (25 MB) and decoded before they enter the
 library; title, creator, licence and source link are stored with the sound.
+
+Myinstants was added later, at the user's request, for well-known meme sounds.
+It is searched through its keyless JSON API (`/api/v1/instants/`; neither that
+nor `/media/sounds/` is disallowed by its robots.txt as of 2026-11-28), not by
+scraping pages. The API is undocumented and may change, and it gives no
+licence. These items are therefore marked "Licence unknown", and the UI and
+README say that they may be copyrighted. Downloads are limited to
+`https://www.myinstants.com/media/sounds/`, with the same size cap and decode
+check. Both sources are asked in parallel, their results alternate, each
+result shows its source, and one failing source does not hide the other.
 
 ## Consequences
 
@@ -66,9 +78,8 @@ library; title, creator, licence and source link are stored with the sound.
   clock by a few ppm, which the APO's drift controller already absorbs.
 - A sound started after silence reaches the mic about 30 ms later than it
   would mid-session (the lead-in), well below what voice chat notices.
-- CC0/PDM limits the catalogue: well-known meme sounds are usually
-  copyrighted and are not offered; users can import their own files instead.
-  Sites without an API or licence information (e.g. MyInstants) are not
+- Openverse results are free to use. Myinstants results are not cleared and
+  have no mature-content flag: users decide what they play. Web pages are not
   scraped.
 - Hotkeys use `RegisterHotKey`; keys another program already owns fail to
   register and are shown as such. Bare keys are limited to F-keys, numpad,

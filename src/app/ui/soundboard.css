@@ -112,6 +112,14 @@ kbd.bad { border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; text-decoration:
 .sb-pad-edit svg { width: 16px; height: 16px; }
 .sb-pad:hover .sb-pad-edit, .sb-pad-edit:focus-visible, .sb-pad:focus-within .sb-pad-edit { opacity: 1; }
 .sb-pad-edit:hover { background: rgba(0, 0, 0, 0.45); }
+/* Only while the sound plays or loads; clicking the pad itself starts it over. */
+.sb-pad-stop {
+  position: absolute; right: 7px; bottom: 8px; width: 26px; height: 26px;
+  display: none; background: rgba(0, 0, 0, 0.25);
+}
+.sb-pad-stop svg { width: 16px; height: 16px; }
+.sb-pad-stop:hover { background: rgba(0, 0, 0, 0.45); }
+.sb-pad[data-playing="true"] .sb-pad-stop, .sb-pad[data-loading="true"] .sb-pad-stop { display: grid; place-items: center; }
 .sb-nomatch { text-align: center; margin: 12px 0; }
 
 /* Empty board. */
@@ -261,6 +269,17 @@ kbd.bad { border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; text-decoration:
 .sb-result-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .sb-result-text b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sb-result-text small { color: var(--faint); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-results { transition: opacity 0.15s; }
+.sb-results[aria-busy="true"]:has(.sb-result) { opacity: 0.55; }
+.sb-result-meta { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 2px; }
+.sb-result-meta small { min-width: 0; }
+.sb-source {
+  flex: none; padding: 1px 6px; border: 0; border-radius: 6px;
+  font-size: 10.5px; font-weight: 600; line-height: 1.5; color: #c4b5fd; background: rgba(139, 92, 246, 0.16);
+}
+.sb-source[data-source="freesound"] { color: #7dd3fc; background: rgba(14, 165, 233, 0.16); }
+.sb-source[data-source="myinstants"] { color: #fca5a5; background: rgba(239, 68, 68, 0.16); }
+button.sb-source:hover { text-decoration: underline; }
 .sb-result-add { flex: none; min-width: 74px; }
 .sb-result[data-state="adding"] .sb-result-add, .sb-result[data-state="added"] .sb-result-add { pointer-events: none; }
 .sb-result[data-state="added"] .sb-result-add { color: var(--ok); border-color: rgba(34, 197, 94, 0.35); background: rgba(34, 197, 94, 0.08); }

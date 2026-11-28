@@ -23,17 +23,20 @@ void VoiceMixer::Play(std::uint32_t sound_id, ClipPtr clip, float gain) {
         return;
     }
     std::scoped_lock lock(mutex_);
-    std::erase_if(voices_, [&](const Voice& v) { return v.sound_id == sound_id; });
+    for (Voice& voice : voices_) {
+        if (voice.sound_id == sound_id && voice.fade_left == 0) {
+            voice.fade_left = kFadeFrames;
+        }
+    }
     if (voices_.size() >= kMaxVoices) {
-        const auto oldest = std::min_element(voices_.begin(), voices_.end(),
-                                             [](const Voice& a, const Voice& b) { return a.started < b.started; });
-        voices_.erase(oldest);
+        // Prefer a voice that is ending anyway; otherwise the oldest one.
+        const auto fading = std::find_if(voices_.begin(), voices_.end(), [](const Voice& v) { return v.fade_left > 0; });
+        voices_.erase(fading != voices_.end() ? fading : voices_.begin());
     }
     Voice voice;
     voice.sound_id = sound_id;
     voice.clip = std::move(clip);
     voice.gain = CleanGain(gain);
-    voice.started = ++play_counter_;
     voices_.push_back(std::move(voice));
 }
 

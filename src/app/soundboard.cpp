@@ -8,6 +8,8 @@
 #include <algorithm>
 #include <cmath>
 #include <format>
+#include <functional>
+#include <future>
 #include <memory>
 #include <random>
 #include <utility>
@@ -36,8 +38,35 @@ constexpr std::uint64_t kSaveDelayMs = 800;
 constexpr std::size_t kMaxCatalogItems = 1000;
 constexpr std::size_t kMaxImportAtOnce = 100;
 
+// What one online source answered: a page or a user-facing error.
+struct SourceAnswer {
+    std::optional<CatalogPage> page;
+    std::string error;
+};
+
 std::wstring W(std::string_view text) { return text::FromUtf8(text); }
 std::string U8(std::wstring_view text) { return text::ToUtf8(text); }
+
+SourceAnswer FetchCatalog(const std::string& name, const std::string& url,
+                          const std::function<std::optional<CatalogPage>(std::string_view)>& parse) {
+    SourceAnswer answer;
+    HttpResponse response;
+    const HRESULT hr = HttpGet(W(url), kMaxSearchBytes, response);
+    if (FAILED(hr)) {
+        log::Warn(L"{} search failed: {}", W(name), win32::FormatHResult(hr));
+        answer.error = "Can't reach " + name + ". Check your internet connection.";
+    } else if (response.status == 429) {
+        answer.error = "Too many searches on " + name + ". Wait a minute, then try again.";
+    } else if (response.status != 200) {
+        answer.error = std::format("{} is not available right now (HTTP {}).", name, response.status);
+    } else {
+        answer.page = parse(response.body);
+        if (!answer.page) {
+            answer.error = name + " sent an unexpected answer.";
+        }
+    }
+    return answer;
+}
 
 bool IsRegularFile(const std::wstring& path, std::uint64_t* size = nullptr) {
     WIN32_FILE_ATTRIBUTE_DATA info{};
@@ -325,16 +354,12 @@ std::uint32_t Soundboard::VoiceId(const std::string& id) {
     return voice;
 }
 
-void Soundboard::Toggle(const std::string& id) {
+void Soundboard::Play(const std::string& id) {
     const SoundEntry* entry = Find(id);
     if (entry == nullptr) {
         return;
     }
-    const std::uint32_t voice = VoiceId(id);
-    if (mic_mixer_.IsPlaying(voice) || monitor_mixer_.IsPlaying(voice) || play_when_ready_.contains(id)) {
-        Stop(id);
-        return;
-    }
+    play_when_ready_.clear();  // the latest press wins over sounds still loading
     if (dsp::ClipPtr clip = CachedClipFor(id)) {
         StartVoice(*entry, clip);
         return;
@@ -373,6 +398,10 @@ void Soundboard::Test(const std::string& id) {
 }
 
 void Soundboard::StartVoice(const SoundEntry& entry, const dsp::ClipPtr& clip) {
+    // One sound at a time: whatever plays fades out, this one starts over.
+    StopPreview();
+    mic_mixer_.StopAll();
+    monitor_mixer_.StopAll();
     const std::uint32_t voice = VoiceId(entry.id);
     mic_mixer_.Play(voice, clip, entry.volume);
     const HRESULT hr = router_.KickSoundSource();
@@ -783,34 +812,63 @@ void Soundboard::Search(std::string_view query, std::uint32_t page) {
     if (q.empty()) {
         return;
     }
-    const std::string url = OpenverseSearchUrl(q, page);
-    net_tasks_.Post([this, url, q, page]() -> TaskRunner::Completion {
-        SearchResults results;
-        results.query = q;
-        results.page = page;
-        HttpResponse response;
-        const HRESULT hr = HttpGet(W(url), kMaxSearchBytes, response);
-        if (FAILED(hr)) {
-            log::Warn(L"Sound search failed: {}", win32::FormatHResult(hr));
-            results.error = "Can't reach the sound library. Check your internet connection.";
-        } else if (response.status == 429) {
-            results.error = "Too many searches right now. Wait a minute, then try again.";
-        } else if (response.status != 200) {
-            results.error = std::format("The sound library is not available right now (HTTP {}).", response.status);
-        } else {
-            results.page_data = ParseOpenverseResults(response.body);
-            if (!results.page_data) {
-                results.error = "The sound library sent an unexpected answer.";
-            }
+    if (page <= 1 || q != search_query_) {
+        search_query_ = q;
+        openverse_pages_ = kCatalogMaxPage;  // unknown until the first answer
+        myinstants_pages_ = kCatalogMaxPage;
+    }
+    const bool ask_openverse = page <= openverse_pages_;
+    const bool ask_myinstants = page <= myinstants_pages_;
+    const std::uint64_t number = ++latest_search_;
+    net_tasks_.Post([this, number, q, page, ask_openverse, ask_myinstants]() -> TaskRunner::Completion {
+        if (number != latest_search_) {
+            return {};  // the user typed on: the UI only waits for the latest search
         }
-        return [this, results = std::move(results)]() {
-            if (results.page_data) {
+        // Both at once, so a slow source costs no extra time.
+        std::future<SourceAnswer> second;
+        if (ask_myinstants) {
+            second = std::async(std::launch::async, [&q, page] {
+                return FetchCatalog("Myinstants", MyInstantsSearchUrl(q, page),
+                                    [page](std::string_view body) { return ParseMyInstantsResults(body, page); });
+            });
+        }
+        SourceAnswer openverse;
+        if (ask_openverse) {
+            openverse = FetchCatalog("Openverse", OpenverseSearchUrl(q, page), ParseOpenverseResults);
+        }
+        SourceAnswer myinstants;
+        if (second.valid()) {
+            myinstants = second.get();
+        }
+
+        return [this, q, page, openverse = std::move(openverse), myinstants = std::move(myinstants)]() mutable {
+            SearchResults results;
+            results.query = q;
+            results.page = page;
+            const std::string separator = !openverse.error.empty() && !myinstants.error.empty() ? " " : "";
+            const std::string problems = openverse.error + separator + myinstants.error;
+            if (!openverse.page && !myinstants.page && !problems.empty()) {
+                results.error = problems;
+            } else {
+                results.warning = problems;
+                CatalogPage merged;
+                merged.page = page;
+                if (q == search_query_) {  // else: outdated, the UI ignores it
+                    if (openverse.page) openverse_pages_ = openverse.page->page_count;
+                    if (myinstants.page) myinstants_pages_ = myinstants.page->page_count;
+                    merged.page_count = std::max(openverse_pages_, myinstants_pages_);
+                }
+                CatalogPage first = std::move(openverse.page).value_or(CatalogPage{});
+                CatalogPage other = std::move(myinstants.page).value_or(CatalogPage{});
+                merged.result_count = first.result_count + other.result_count;
+                merged.items = MergeResults(std::move(first.items), std::move(other.items));
                 if (catalog_.size() > kMaxCatalogItems) {
                     catalog_.clear();
                 }
-                for (const CatalogItem& item : results.page_data->items) {
+                for (const CatalogItem& item : merged.items) {
                     catalog_[item.id] = item;
                 }
+                results.page_data = std::move(merged);
             }
             if (listener_ != nullptr) {
                 listener_->OnSearchResults(results);

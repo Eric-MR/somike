@@ -129,7 +129,7 @@ void SoundboardBridge::HandleCommand(const std::string& cmd, const std::string& 
     const std::string id = GetString(message, "id");
 
     if (cmd == "sb.play") {
-        soundboard_.Toggle(id);
+        soundboard_.Play(id);
     } else if (cmd == "sb.stop") {
         soundboard_.Stop(id);
     } else if (cmd == "sb.stopAll") {
@@ -291,7 +291,7 @@ bool SoundboardBridge::HandleHotkey(WPARAM id) {
     if (it->second.empty()) {
         soundboard_.StopAll();
     } else {
-        soundboard_.Toggle(it->second);
+        soundboard_.Play(it->second);
     }
     PushPlaying(false);
     return true;
@@ -399,6 +399,7 @@ void SoundboardBridge::OnSearchResults(const SearchResults& results) {
                {"pageCount", page_count},
                {"total", total},
                {"error", results.error},
+               {"warning", results.warning},
                {"items", std::move(items)}}));
 }
 

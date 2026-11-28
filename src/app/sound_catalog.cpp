@@ -14,9 +14,12 @@ using nlohmann::json;
 
 namespace {
 
-constexpr std::array<std::string_view, 2> kDownloadDomains = {"freesound.org", "wikimedia.org"};
-constexpr std::array<std::string_view, 4> kLinkDomains = {"freesound.org", "wikimedia.org", "openverse.org",
-                                                          "creativecommons.org"};
+constexpr std::array<std::string_view, 3> kDownloadDomains = {"freesound.org", "wikimedia.org", "myinstants.com"};
+constexpr std::array<std::string_view, 5> kLinkDomains = {"freesound.org", "wikimedia.org", "myinstants.com",
+                                                          "openverse.org", "creativecommons.org"};
+constexpr std::string_view kMyInstantsIdPrefix = "mi-";
+constexpr std::string_view kMyInstantsSounds = "https://www.myinstants.com/media/sounds/";
+constexpr std::size_t kMaxSlugChars = 100;
 constexpr std::array<std::string_view, 3> kFileTypes = {"mp3", "wav", "flac"};
 constexpr std::array<std::string_view, 2> kLicenses = {"cc0", "pdm"};
 constexpr std::size_t kMaxUrlBytes = 2048;
@@ -108,11 +111,23 @@ std::string OpenverseSearchUrl(std::string_view query, std::uint32_t page) {
            std::to_string(kCatalogPageSize) + "&page=" + std::to_string(page);
 }
 
+std::string MyInstantsSearchUrl(std::string_view query, std::uint32_t page) {
+    page = std::clamp<std::uint32_t>(page, 1, kCatalogMaxPage);
+    return "https://www.myinstants.com/api/v1/instants/?format=json&name=" +
+           UrlEncode(CleanText(query, kMaxQueryChars)) + "&page=" + std::to_string(page);
+}
+
 bool IsAllowedDownloadUrl(std::string_view url) { return HostIn(HttpsHost(url), kDownloadDomains); }
 
 bool IsAllowedLinkUrl(std::string_view url) { return HostIn(HttpsHost(url), kLinkDomains); }
 
 bool IsValidCatalogId(std::string_view id) {
+    if (id.starts_with(kMyInstantsIdPrefix)) {
+        const std::string_view slug = id.substr(kMyInstantsIdPrefix.size());
+        return !slug.empty() && slug.size() <= kMaxSlugChars && std::all_of(slug.begin(), slug.end(), [](char c) {
+            return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_';
+        });
+    }
     if (id.size() != 36) {
         return false;
     }
@@ -173,6 +188,56 @@ std::optional<CatalogPage> ParseOpenverseResults(std::string_view text) {
         page.items.push_back(std::move(item));
     }
     return page;
+}
+
+std::optional<CatalogPage> ParseMyInstantsResults(std::string_view text, std::uint32_t page_number) {
+    const json root = json::parse(text, nullptr, /*allow_exceptions=*/false);
+    if (!root.is_object()) {
+        return std::nullopt;
+    }
+    const auto results = root.find("results");
+    if (results == root.end() || !results->is_array()) {
+        return std::nullopt;
+    }
+
+    CatalogPage page;
+    page.page = std::clamp<std::uint32_t>(page_number, 1, kCatalogMaxPage);
+    page.page_count = std::min(GetString(root, "next").empty() ? page.page : page.page + 1, kCatalogMaxPage);
+    page.result_count = static_cast<std::uint32_t>(std::min<std::uint64_t>(GetNumber(root, "count"), 1u << 30));
+
+    for (const json& r : *results) {
+        if (!r.is_object() || page.items.size() >= kCatalogPageSize * 2) {
+            continue;
+        }
+        CatalogItem item;
+        const std::string slug = GetString(r, "slug");
+        item.id = std::string(kMyInstantsIdPrefix) + slug;
+        item.download_url = GetString(r, "sound");
+        item.filetype = Lower(item.download_url.substr(item.download_url.rfind('.') + 1));
+        if (!IsValidCatalogId(item.id) || !item.download_url.starts_with(kMyInstantsSounds) ||
+            !IsAllowedDownloadUrl(item.download_url) || !OneOf(item.filetype, kFileTypes)) {
+            continue;
+        }
+        item.title = CleanText(GetString(r, "name"), 120);
+        if (item.title.empty()) {
+            item.title = "Untitled";
+        }
+        item.license = "unknown";
+        item.source = "myinstants";
+        item.landing_url = "https://www.myinstants.com/en/instant/" + slug + "/";
+        page.items.push_back(std::move(item));
+    }
+    return page;
+}
+
+std::vector<CatalogItem> MergeResults(std::vector<CatalogItem> a, std::vector<CatalogItem> b) {
+    std::vector<CatalogItem> merged;
+    merged.reserve(a.size() + b.size());
+    for (std::size_t i = 0; i < std::max(a.size(), b.size()); ++i) {
+        if (i < a.size()) merged.push_back(std::move(a[i]));
+        if (i < b.size()) merged.push_back(std::move(b[i]));
+    }
+    return merged;
 }
 
 }  // namespace somike::app

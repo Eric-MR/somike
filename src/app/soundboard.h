@@ -13,6 +13,7 @@
 // background threads; their results come back through Poll().
 #pragma once
 
+#include <atomic>
 #include <cstdint>
 #include <functional>
 #include <map>
@@ -50,6 +51,7 @@ struct SearchResults {
     std::uint32_t page = 1;
     std::optional<CatalogPage> page_data;  // nullopt: the search failed
     std::string error;                     // user-facing, when it failed
+    std::string warning;                   // user-facing, when only one source failed
 };
 
 // Notifications for the UI, delivered on the UI thread.
@@ -78,7 +80,9 @@ public:
     void Tick(std::uint64_t now_ms);  // ~4x per second: saving, end of previews
 
     // --- playback ------------------------------------------------------------
-    void Toggle(const std::string& id);  // plays, or stops if it is playing
+    // Plays the sound from the beginning, also if it is already playing. One
+    // sound plays at a time: any other one stops.
+    void Play(const std::string& id);
     void Stop(const std::string& id);
     void StopAll();
     void Test(const std::string& id);  // only to my own speakers
@@ -188,6 +192,12 @@ private:
     bool warned_not_ready_ = false;
 
     std::map<std::string, CatalogItem> catalog_;  // items of recent searches, by id
+    // Pages each source has for the last search. They differ, and Openverse
+    // repeats results past its end, so a finished source is not asked again.
+    std::string search_query_;
+    std::uint32_t openverse_pages_ = kCatalogMaxPage;
+    std::uint32_t myinstants_pages_ = kCatalogMaxPage;
+    std::atomic<std::uint64_t> latest_search_{0};  // workers skip queued searches that are outdated
     std::map<std::string, OnlineState> online_;
     std::string preview_item_;
 

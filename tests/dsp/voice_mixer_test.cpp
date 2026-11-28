@@ -38,17 +38,51 @@ TEST(VoiceMixer, AddsIntoTheBufferAndOverlapsSounds) {
     EXPECT_FLOAT_EQ(out[0], 0.1f + 0.25f + 0.25f);
 }
 
-TEST(VoiceMixer, PlayingTheSameSoundAgainRestartsIt) {
+TEST(VoiceMixer, PlayingTheSameSoundAgainRestartsItWithoutAClick) {
     VoiceMixer mixer;
     mixer.Play(7, ConstantClip(1000, 0.5f), 1.0f);
     std::vector<float> out(300 * 2, 0.0f);
     mixer.MixInto(out.data(), 300);
     ASSERT_EQ(mixer.Snapshot().at(0).position, 300u);
-    mixer.Play(7, ConstantClip(1000, 0.5f), 1.0f);
+    mixer.Play(7, ConstantClip(1000, 0.0f), 1.0f);  // silent: only the old voice is heard
     const auto voices = mixer.Snapshot();
     ASSERT_EQ(voices.size(), 1u);
     EXPECT_EQ(voices[0].position, 0u);
     EXPECT_EQ(voices[0].length, 1000u);
+
+    std::fill(out.begin(), out.end(), 0.0f);
+    mixer.MixInto(out.data(), 300);
+    EXPECT_FLOAT_EQ(out[0], 0.5f);  // the old voice fades, it is not cut
+    EXPECT_FLOAT_EQ(out[2 * VoiceMixer::kFadeFrames], 0.0f);
+}
+
+TEST(VoiceMixer, SpamWithoutMixingStaysBounded) {
+    VoiceMixer mixer;
+    mixer.Play(1, ConstantClip(1000, 0.01f), 1.0f);
+    for (int i = 0; i < 1000; ++i) {
+        mixer.Play(2, ConstantClip(1000, 0.01f), 1.0f);
+    }
+    EXPECT_EQ(mixer.Snapshot().size(), 2u);
+    EXPECT_TRUE(mixer.IsPlaying(1));  // fading voices are dropped first
+    std::vector<float> out(2, 0.0f);
+    mixer.MixInto(out.data(), 1);
+    EXPECT_NEAR(out[0], 0.01f * static_cast<float>(VoiceMixer::kMaxVoices), 1e-5f);
+}
+
+// What the soundboard does on every press: StopAll(), then Play().
+TEST(VoiceMixer, FastPressesNeverStackUp) {
+    VoiceMixer mixer;
+    std::vector<float> out(480 * 2);
+    for (std::uint32_t press = 0; press < 50; ++press) {
+        mixer.StopAll();
+        mixer.Play(1 + press % 2, ConstantClip(48000, 0.5f), 1.0f);
+        ASSERT_EQ(mixer.Snapshot().size(), 1u);
+        std::fill(out.begin(), out.end(), 0.0f);
+        mixer.MixInto(out.data(), 480);
+        for (std::size_t f = VoiceMixer::kFadeFrames; f < 480; ++f) {
+            ASSERT_FLOAT_EQ(out[2 * f], 0.5f) << "press " << press;  // one sound, not a sum
+        }
+    }
 }
 
 TEST(VoiceMixer, StopFadesOutInsteadOfClicking) {
