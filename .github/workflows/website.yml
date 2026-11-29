@@ -1,0 +1,71 @@
+name: Website
+
+# Builds website/ and publishes it on GitHub Pages
+# (https://eric-mr.github.io/somike/). Runs when the website changes on main
+# and after every release, so the download button always points to the newest
+# setup program. The home page runs the real app interface (src/app/ui), so it
+# is rebuilt when that changes too. Pull requests only build it, which also
+# checks the links.
+# One-time repository setting: Settings -> Pages -> Source: GitHub Actions.
+
+on:
+  push:
+    branches: [main]
+    paths: ['website/**', 'src/app/ui/**', '.github/workflows/website.yml']
+  pull_request:
+    paths: ['website/**', 'src/app/ui/**', '.github/workflows/website.yml']
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website-${{ github.event_name == 'pull_request' && github.ref || 'pages' }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Build (newest release from GitHub)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node website/build.mjs --fetch-release
+
+      - name: Configure Pages
+        if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@v6
+
+      - name: Upload
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/website
+
+  deploy:
+    name: Deploy
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write      # publish to GitHub Pages
+      id-token: write   # prove the deployment comes from this workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
