@@ -2,12 +2,14 @@
 
 ## Prerequisites
 
-- Windows 11 x64 (or Windows 10 build 20348+)
+- Windows 11 x64 (or Windows Server 2022 and newer: build 20348+)
 - Visual Studio 2022/2026 **or** Build Tools with the *Desktop development
   with C++* workload (MSVC v14.3x+, Windows SDK 10.0.22621+; developed with
   MSVC 14.52 and SDK 10.0.26100)
 - CMake 3.25+ and Ninja (`winget install Kitware.CMake Ninja-build.Ninja`)
-- Network access on first configure (GoogleTest is fetched and hash-checked)
+- Network access on first configure (GoogleTest, nlohmann/json and the
+  WebView2 SDK are fetched and hash-checked)
+- Node.js 20+ for the UI tools (`tools/ui-dev`) and the website (`website`)
 
 ## Build
 
@@ -57,7 +59,7 @@ that nothing is left behind. Run it elevated on a **test** machine (it
 uninstalls Somike at the end):
 
 ```powershell
-./scripts/smoke-test.ps1 -Setup build/installer/Somike-Setup-0.2.0-beta.2.exe
+./scripts/smoke-test.ps1 -Setup build/installer/Somike-Setup-1.0.0.exe
 ```
 
 CI runs it for every push and pull request on fresh GitHub-hosted VMs
@@ -80,18 +82,23 @@ Releases are built by GitHub Actions
 tag `v<version>` is pushed:
 
 1. Set the version in `CMakeLists.txt` (`project(... VERSION x.y.z)` and
-   `SOMIKE_VERSION_SUFFIX`, e.g. `-beta.2`, or `""` for a final release).
+   `SOMIKE_VERSION_SUFFIX`: `""` for a final release such as `1.0.0`, or
+   e.g. `-beta.1` for a test version).
 2. Move the *Unreleased* entries in `CHANGELOG.md` under a new
    `## [x.y.z-suffix] - YYYY-MM-DD` heading and update the links at the end.
-3. Commit, then tag and push: `git tag -a v0.2.0-beta.2 -m "Somike 0.2.0-beta.2"`
-   and `git push origin main v0.2.0-beta.2`.
+3. Merge to `main` (through a pull request), then tag and push:
+   `git tag -a v1.0.0 -m "Somike 1.0.0"` and `git push origin v1.0.0`.
 
 The workflow refuses a tag that differs from the CMake version, builds the
 `ci` preset, runs the tests, builds the setup program, smoke-tests it on the
 fresh VMs above and only then publishes `Somike-Setup-<version>.exe`, a
 symbols zip (PDBs) and `SHA256SUMS.txt` with build provenance attestations.
 Versions with a suffix (`-beta.N`, `-rc.N`) are published as
-**pre-releases**; the release notes are the matching `CHANGELOG.md` section.
+**pre-releases**, others as the **latest release**; the release notes are the
+matching `CHANGELOG.md` section. After a successful release the website
+workflow ([`website.yml`](../.github/workflows/website.yml)) rebuilds the
+website, so its download button offers the newest final release (a
+pre-release only while there is no final one).
 
 ## Smart App Control / WDAC
 
@@ -121,7 +128,7 @@ Undo everything with `somike-apoctl uninstall --all --restart-audio`.
 
 ## Debugging the APO
 
-- `somike-selftest` (in the build output and the release zip) checks the whole
+- `somike-selftest` (in the build output, and installed next to `somike.exe`) checks the whole
   chain on the default microphone: it plays a quiet 1 kHz tone, routes it,
   records the microphone and prints the tone level per phase. Expect
   `RESULT: PASS` with the tone at about -26 dBFS while routing.
@@ -171,3 +178,11 @@ somike-selftest --tone 30     # a stand-in "app" playing a 1 kHz tone
 ```
 
 `tools/ui-dev/make-icon.ps1` regenerates `src/app/somike.ico`.
+
+## Website
+
+The website (<https://eric-mr.github.io/somike/>) lives in `website/` and is
+published by [`website.yml`](../.github/workflows/website.yml) on GitHub
+Pages. Its home page runs the real UI from `src/app/ui`, so UI changes show
+up there too. Preview it with `node website/build.mjs --serve`; details in
+[website/README.md](../website/README.md).

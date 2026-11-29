@@ -492,8 +492,8 @@ void WebWindow::FailWebView(HRESULT hr) {
     if (hr == HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND)) {
         const int choice = ::MessageBoxW(
             hwnd_,
-            L"Somike needs the Microsoft Edge WebView2 Runtime, which is part of Windows 11 "
-            L"and most Windows 10 installations.\n\nOpen the download page now?",
+            L"Somike needs the Microsoft Edge WebView2 Runtime. It is part of Windows 11, "
+            L"but it is missing or was removed on this PC.\n\nOpen the download page now?",
             L"Somike", MB_YESNO | MB_ICONINFORMATION);
         if (choice == IDYES) {
             ::ShellExecuteW(hwnd_, L"open", L"https://go.microsoft.com/fwlink/p/?LinkId=2124703",

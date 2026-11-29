@@ -116,6 +116,9 @@ public:
     [[nodiscard]] bool IsLoading(const std::string& id) const { return play_when_ready_.contains(id); }
     [[nodiscard]] std::vector<PlayingSound> Playing() const;
     [[nodiscard]] const std::wstring& sounds_directory() const noexcept { return sounds_dir_; }
+    // Changes whenever library() or IsBroken() may answer differently, so the
+    // UI bridge only serialises the library when it changed.
+    [[nodiscard]] std::uint64_t revision() const noexcept { return revision_; }
 
 private:
     struct CachedClip {
@@ -156,6 +159,8 @@ private:
 
     void FinishImport(ImportResult result, ImportBatch& batch);
     void AddEntry(ImportResult& result);
+    // An import that was copied into the sounds folder but not added.
+    void DiscardCopiedFile(const ImportResult& result) const;
     void RequestDecode(const SoundEntry& entry);
     void StartVoice(const SoundEntry& entry, const dsp::ClipPtr& clip);
     [[nodiscard]] dsp::ClipPtr CachedClipFor(const std::string& id);
@@ -180,6 +185,7 @@ private:
     SoundLibrary library_;
     bool dirty_ = false;
     std::uint64_t save_due_ms_ = 0;
+    std::uint64_t revision_ = 0;
 
     std::map<std::string, CachedClip> clips_;
     std::set<std::string> decoding_;

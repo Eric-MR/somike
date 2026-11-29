@@ -29,6 +29,27 @@ TEST(VoiceMixer, PlaysAClipOnceAndEnds) {
     EXPECT_FALSE(mixer.MixInto(out.data(), 64));
 }
 
+TEST(VoiceMixer, ClearDropsEveryVoiceAtOnceEvenWithoutMixing) {
+    // A mixer whose output is gone is never mixed again: Clear() must not
+    // depend on MixInto() to remove playing or fading voices.
+    VoiceMixer mixer;
+    mixer.Play(1, ConstantClip(1000, 0.5f), 1.0f);
+    mixer.Play(2, ConstantClip(1000, 0.5f), 1.0f);
+    mixer.Stop(2);  // fading out
+    ASSERT_TRUE(mixer.active());
+    mixer.Clear();
+    EXPECT_FALSE(mixer.active());
+    EXPECT_FALSE(mixer.IsPlaying(1));
+    EXPECT_TRUE(mixer.Snapshot().empty());
+    std::vector<float> out(16 * 2, 0.0f);
+    EXPECT_FALSE(mixer.MixInto(out.data(), 16));
+    EXPECT_FLOAT_EQ(out[0], 0.0f);
+
+    mixer.Play(1, ConstantClip(10, 0.25f), 1.0f);  // usable again afterwards
+    EXPECT_TRUE(mixer.MixInto(out.data(), 16));
+    EXPECT_FLOAT_EQ(out[0], 0.25f);
+}
+
 TEST(VoiceMixer, AddsIntoTheBufferAndOverlapsSounds) {
     VoiceMixer mixer;
     mixer.Play(1, ConstantClip(10, 0.25f), 1.0f);

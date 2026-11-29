@@ -1,0 +1,166 @@
+<!--{"title": "Somike docs: install, app audio, soundboard, problems", "description": "How to install Somike on Windows 11, play an app or soundboard sounds into your microphone, set hotkeys, update, uninstall and fix problems.", "body": "docs"}-->
+<div class="docs-head">
+  <h1 id="docs-title">How to use Somike</h1>
+  <p class="lead">For version {{version}}. Something missing or wrong here? <a href="{{home}}#report">Tell us</a>.</p>
+</div>
+<div class="docs-body">
+  <nav class="toc" aria-labelledby="toc-title">
+    <h2 id="toc-title">On this page</h2>
+    <ol>
+      <li><a href="#install">Install</a></li>
+      <li><a href="#microphone">Set up a microphone</a></li>
+      <li><a href="#app-audio">Play an app into your mic</a></li>
+      <li><a href="#soundboard">Soundboard</a></li>
+      <li><a href="#update">Update and uninstall</a></li>
+      <li><a href="#problems">Problems</a></li>
+      <li><a href="#limits">Limits</a></li>
+      <li><a href="#how-it-works">How it works</a></li>
+      <li><a href="#command-line">Command line</a></li>
+      <li><a href="#build">Build it yourself</a></li>
+    </ol>
+  </nav>
+
+  <div class="doc">
+    <section aria-labelledby="install">
+      <h2 id="install">Install</h2>
+      <p>You need Windows 11 on a 64-bit (x64) PC and a microphone. Windows 10 doesn't work: picking up a single app needs Windows build 20348 or newer. ARM PCs don't work yet.</p>
+      <ol>
+        <li><a href="{{download}}">Download {{file}}</a> ({{size}}) and run it.</li>
+        <li>Keep <b>Connect Somike to my default microphone</b> checked. Windows asks for administrator rights once, and all sound pauses for a second while Windows Audio restarts.</li>
+        <li>Somike starts. Pick an app and press <b>Go live</b>.</li>
+      </ol>
+      <p>Setup installs Somike to <code>C:\Program Files\Somike</code> with a Start menu entry. If the Microsoft Edge WebView2 Runtime is missing, setup installs it too; Somike's window needs it.</p>
+      <div class="note">
+        <h3>Windows warns about the setup program</h3>
+        <p>Somike isn't code-signed yet. If SmartScreen says “Windows protected your PC”, click <b>More info</b>, then <b>Run anyway</b>. With <b>Smart App Control</b> on, Windows blocks unsigned programs completely, and Somike can't run.</p>
+      </div>
+      <p>To check the download, compare its SHA-256 with the one on the <a href="{{release}}">release page</a>: <code>Get-FileHash {{file}}</code> in PowerShell. This version's is <code>{{sha256}}</code>.</p>
+    </section>
+
+    <section aria-labelledby="microphone">
+      <h2 id="microphone">Set up a microphone</h2>
+      <p>Somike needs to be connected to a microphone once. If you kept the box checked during setup, it's already connected to your default microphone.</p>
+      <p>For another microphone, choose it at the bottom of the window and click <b>Set up</b>. Windows asks for administrator rights, and all sound pauses for a second. You do this once per microphone; your other apps keep using the microphone as before.</p>
+    </section>
+
+    <section aria-labelledby="app-audio">
+      <h2 id="app-audio">Play an app into your mic</h2>
+      <ol>
+        <li>Start playing something: Spotify, a video, a game. Apps that make sound show up as tiles with their icon. <b>All system audio</b> is always there.</li>
+        <li>Click the tile of the app.</li>
+        <li>Press <b>Go live</b>, or <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>M</kbd> anywhere, also in a game. The same keys stop it again.</li>
+      </ol>
+      <p>If the app isn't running yet, Somike shows <b>Waiting</b> and connects the moment it starts. If the app or Windows Audio restarts, Somike reconnects by itself. Your choices are remembered for the next start.</p>
+      <ul>
+        <li><b>Volume</b> sets how loud the app is in your mic (up to 200 %). It doesn't change your voice.</li>
+        <li><b>Mute my voice</b> sends only the app.</li>
+        <li><b>Microphone</b> is the one Somike plays into.</li>
+      </ul>
+      <div class="note">
+        <h3>Careful with All system audio in a call</h3>
+        <p>Everything you hear goes into your mic, including the other people in the call. They hear themselves. Pick a single app instead.</p>
+      </div>
+      <p>A shortcut can start Somike already live: <code>somike.exe --source spotify.exe --live</code>, or <code>--source system</code> for all system audio.</p>
+    </section>
+
+    <section aria-labelledby="soundboard">
+      <h2 id="soundboard">Soundboard</h2>
+      <p>The <b>Soundboard</b> tab plays short sounds into your mic, with a click or a hotkey, whether an app is live or not.</p>
+      <h3>Add sounds</h3>
+      <ul>
+        <li><b>Add files</b>, or drag files onto the window: MP3, WAV, FLAC, M4A/AAC and WMA. Ogg and Opus work with the free <i>Web Media Extensions</i> from the Microsoft Store. A sound can be up to 5 minutes long.</li>
+        <li>Somike copies the files to <code>%LOCALAPPDATA%\Somike\Soundboard</code>, so your board keeps working when you move or delete the originals.</li>
+        <li><b>Get sounds</b> searches free sound effects while you type, from <a href="https://www.myinstants.com">Myinstants</a>, <a href="https://freesound.org">Freesound</a> and <a href="https://commons.wikimedia.org">Wikimedia Commons</a>. Every result shows its source; click it to open the sound's page. ▶ lets you listen first; only you hear that. Where a sound comes from is kept and shown.</li>
+      </ul>
+      <div class="note">
+        <h3>Check Myinstants sounds before you use them in public</h3>
+        <p>Sounds from Freesound and Wikimedia Commons are public domain (CC0): you can use them anywhere, without credit. Myinstants sounds are uploads by its users without licence information (<b>Licence unknown</b>). They can be copyrighted or explicit.</p>
+      </div>
+      <h3>Play sounds</h3>
+      <ul>
+        <li>Click a sound or press its hotkey. One sound plays at a time: pressing one starts it from the beginning and stops any other.</li>
+        <li><b>■</b> on a playing sound stops it; <b>Stop all</b> stops everything.</li>
+      </ul>
+      <h3>Hotkeys</h3>
+      <p>Click <b>⋯</b> on a sound (or right-click it), then the hotkey button, and press the keys. Hotkeys work in every app, also in games.</p>
+      <ul>
+        <li>F1 to F24, the number pad, media keys, <kbd>Pause</kbd> and <kbd>Scroll Lock</kbd> work on their own.</li>
+        <li>Other keys need <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd>, so typing doesn't set off sounds.</li>
+        <li><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>M</kbd> belongs to Go live.</li>
+        <li>A struck-through hotkey is taken by another program. Pick a different one.</li>
+      </ul>
+      <p><b>Stop all sounds</b> gets its own hotkey in the settings above the sounds.</p>
+      <h3>Volume</h3>
+      <ul>
+        <li><b>In my mic</b>: how loud others hear the sounds.</li>
+        <li><b>Hear them myself</b>: the sounds also play on your speakers or headphones, at their own volume.</li>
+      </ul>
+      <p>Name, icon, colour, volume and hotkey of a sound: <b>⋯</b> or right-click.</p>
+    </section>
+
+    <section aria-labelledby="update">
+      <h2 id="update">Update and uninstall</h2>
+      <p><b>Update</b>: download and run the new setup program. It closes Somike, replaces it and keeps your settings and sounds. Windows Audio restarts once, so sound pauses for a second.</p>
+      <p><b>Uninstall</b>: <b>Settings → Apps → Installed apps → Somike → Uninstall</b>. This puts every microphone back exactly the way it was.</p>
+      <p>To remove Somike from one microphone only, use <b>⋯ → Remove Somike from this microphone</b> at the bottom of the window.</p>
+    </section>
+
+    <section aria-labelledby="problems">
+      <h2 id="problems">Problems</h2>
+      <h3>The others don't hear the app</h3>
+      <ul>
+        <li>Somike shows <b>Live</b>, and the app's tile says <b>Playing</b>?</li>
+        <li>The microphone at the bottom of Somike is the one your voice app uses?</li>
+        <li>Noise suppression in Discord, Teams and other apps can filter music out. Turn it down or off there (in Discord: <b>Voice &amp; Video</b> settings).</li>
+        <li>Apps that open the microphone in exclusive mode skip Somike. That's rare for voice apps.</li>
+      </ul>
+      <h3>Somike shows Repair</h3>
+      <p>Driver updates can reset the microphone's settings, and Somike is disconnected. Click <b>Repair</b>, or <b>⋯ → Repair microphone connection</b>.</p>
+      <h3>The soundboard can't play anything</h3>
+      <p>On Windows N editions, add the <b>Media Feature Pack</b> under <b>Settings → System → Optional features</b>. Playing app audio works without it.</p>
+      <h3>Check the whole chain</h3>
+      <p>Open a terminal in <code>C:\Program Files\Somike</code> and run:</p>
+      <pre><code>somike-selftest --modes
+somike-apoctl status</code></pre>
+      <p>The self-test plays a quiet test tone into your microphone for about ten seconds, so leave voice calls first. Please attach both outputs to a <a href="{{issue}}bug_report.yml">bug report</a>.</p>
+      <p>Logs: <b>⋯ → Open log folder</b>, or <code>%LOCALAPPDATA%\Somike\somike.log</code> and <code>%ProgramData%\Somike\apo.log</code>.</p>
+    </section>
+
+    <section aria-labelledby="limits">
+      <h2 id="limits">Limits</h2>
+      <ul>
+        <li>Setting up a microphone needs administrator rights once, and Windows Audio restarts.</li>
+        <li>Somike isn't code-signed yet. Smart App Control and similar company policies block it.</li>
+        <li>Windows 11 x64 only. Windows 10 lacks per-app capture; ARM PCs run an audio engine that can't load Somike yet.</li>
+        <li>Apps that use the microphone in exclusive mode don't get the mix.</li>
+        <li>Driver updates can disconnect Somike; it notices and offers <b>Repair</b>.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="how-it-works">
+      <h2 id="how-it-works">How it works</h2>
+      <ol>
+        <li><b>Capture</b>: <code>somike.exe</code> records the output of the app you picked with the Windows process loopback API.</li>
+        <li><b>Transport</b>: the audio goes into a lock-free ring buffer in shared memory.</li>
+        <li><b>Mix</b>: a small Audio Processing Object (APO), registered as an effect of your microphone, runs inside the Windows audio engine. It mixes the ring into the microphone signal before Windows hands it to apps, so every app that records the mic gets the mix, also in raw mode like Discord.</li>
+      </ol>
+      <p>Why this works without a virtual device, and what the trade-offs are: <a href="{{github}}/blob/main/docs/feasibility.md">feasibility study</a> and <a href="{{github}}/blob/main/docs/architecture.md">architecture</a>.</p>
+    </section>
+
+    <section aria-labelledby="command-line">
+      <h2 id="command-line">Command line</h2>
+      <p>The tools in <code>C:\Program Files\Somike</code> do the same as the app, and more:</p>
+      <pre><code>somike-apoctl list                      # microphones and their state
+somike-apoctl status                    # detailed diagnostics
+somike-apoctl install --dry-run         # show what would change
+somike-apoctl install --restart-audio   # needs administrator rights
+somike-apoctl uninstall --all --restart-audio
+somike-selftest --modes                 # end-to-end check, plays a test tone</code></pre>
+    </section>
+
+    <section aria-labelledby="build">
+      <h2 id="build">Build it yourself</h2>
+      <p>Somike is C++20 with CMake, and the window is HTML in WebView2. You need Visual Studio 2022 or newer with the C++ workload. Everything else is in <a href="{{github}}/blob/main/docs/building.md">docs/building.md</a>; pull requests are welcome, see <a href="{{github}}/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>.</p>
+    </section>
+  </div>
+</div>

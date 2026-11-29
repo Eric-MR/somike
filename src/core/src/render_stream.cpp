@@ -84,6 +84,11 @@ void RenderStream::Stop() noexcept {
     stop_event_.reset();
 }
 
+bool RenderStream::running() const {
+    std::scoped_lock lock(mutex_);
+    return running_;
+}
+
 bool RenderStream::FinishIfIdle() {
     std::scoped_lock lock(mutex_);
     if (kicked_) {

@@ -41,6 +41,9 @@ public:
     // Fades the sound out. Unknown ids are ignored.
     void Stop(std::uint32_t sound_id);
     void StopAll();
+    // Drops every voice at once, without a fade: for a mixer whose output
+    // is gone, so its voices would never advance (and end) any more.
+    void Clear();
     void SetVoiceGain(std::uint32_t sound_id, float gain);
     // Overall volume; changes are ramped over one block (no zipper noise).
     void SetMasterGain(float gain);

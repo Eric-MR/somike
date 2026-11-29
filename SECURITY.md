@@ -6,8 +6,8 @@ files with administrator rights. Security reports are therefore very welcome.
 
 ## Supported versions
 
-Somike is in beta. Only the latest release (including pre-releases) receives
-fixes.
+Only the latest release receives fixes. Pre-releases (`-beta.N`, `-rc.N`)
+are test versions; please report problems in them too.
 
 ## Reporting a vulnerability
 

@@ -6,7 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-29
+
+First stable release. Somike is no longer labelled beta: app audio and the
+soundboard work end to end on real hardware, and every build is installed,
+updated and uninstalled on fresh Windows machines before it is published.
+The binaries are still not code-signed (see the limitations in the README).
+
 ### Added
+- **Website** on GitHub Pages, <https://eric-mr.github.io/somike/>, in
+  English and German: download, user guide, and the real app interface
+  running in the browser (it plays on the speakers instead of a microphone).
+  It is rebuilt after every release and offers the newest final release.
 - Soundboard: **Get sounds** also searches and downloads from
   [Myinstants](https://www.myinstants.com). Its sounds are user uploads
   without licence information and are marked **Licence unknown**.
@@ -21,12 +32,26 @@ All notable changes to this project are documented here. The format follows
 - Soundboard: one press restarts a playing sound from the beginning instead of
   stopping it, so it can be spammed. Only one sound plays at a time. A **■**
   button on a playing sound stops it.
+- Soundboard: the library is only turned into a UI update when it changed,
+  instead of four times a second (noticeable with large boards).
+- Releases without a suffix are regular GitHub releases; `-beta.N` and
+  `-rc.N` stay pre-releases for test versions.
+- Setup: the publisher link under *Settings → Apps* opens the website.
+- README: current screenshots (with the soundboard), links to the website.
 
 ### Fixed
 - Soundboard search: a search text with repeated spaces no longer loads
   forever, and new results stop a preview that is no longer listed.
 - Soundboard search: **Show more** stays within the 240 results Openverse
   serves without an account.
+- Soundboard: when the speakers or headphones could not be opened, or were
+  unplugged while a sound played, the sound showed as playing forever and a
+  preview in **Get sounds** never ended.
+- Soundboard: a sound that finished importing or downloading after the board
+  had filled up (500 sounds) left its copy in the sounds folder, and the
+  message ended without a reason. It now says the board is full.
+- The message shown when the WebView2 Runtime is missing no longer mentions
+  Windows 10.
 
 ## [0.2.0-beta.3] - 2026-11-28
 
@@ -165,7 +190,8 @@ Internal foundation; never published.
   voice", start/stop button, global hotkey Ctrl+Alt+M, live injector status.
 - CMake presets, build script, GitHub Actions CI, unit tests.
 
-[Unreleased]: https://github.com/Eric-MR/somike/compare/v0.2.0-beta.3...HEAD
+[Unreleased]: https://github.com/Eric-MR/somike/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/Eric-MR/somike/compare/v0.2.0-beta.3...v1.0.0
 [0.2.0-beta.3]: https://github.com/Eric-MR/somike/compare/v0.2.0-beta.2...v0.2.0-beta.3
 [0.2.0-beta.2]: https://github.com/Eric-MR/somike/compare/v0.2.0-beta.1...v0.2.0-beta.2
 [0.2.0-beta.1]: https://github.com/Eric-MR/somike/releases/tag/v0.2.0-beta.1

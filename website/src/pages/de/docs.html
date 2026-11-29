@@ -1,0 +1,166 @@
+<!--{"title": "Somike-Anleitung: Installieren, App-Audio, Soundboard, Probleme", "description": "So installierst du Somike unter Windows 11, spielst eine App oder Soundboard-Sounds in dein Mikrofon, legst Tastenkürzel fest, aktualisierst, deinstallierst und löst Probleme.", "body": "docs"}-->
+<div class="docs-head">
+  <h1 id="docs-title">So benutzt du Somike</h1>
+  <p class="lead">Für Version {{version}}. Die App selbst ist bisher auf Englisch, deshalb stehen ihre Knöpfe hier englisch. Fehlt etwas oder stimmt etwas nicht? <a href="{{home}}#report">Sag Bescheid</a>.</p>
+</div>
+<div class="docs-body">
+  <nav class="toc" aria-labelledby="toc-title">
+    <h2 id="toc-title">Auf dieser Seite</h2>
+    <ol>
+      <li><a href="#install">Installieren</a></li>
+      <li><a href="#microphone">Mikrofon einrichten</a></li>
+      <li><a href="#app-audio">Eine App ins Mikro spielen</a></li>
+      <li><a href="#soundboard">Soundboard</a></li>
+      <li><a href="#update">Aktualisieren und deinstallieren</a></li>
+      <li><a href="#problems">Probleme</a></li>
+      <li><a href="#limits">Grenzen</a></li>
+      <li><a href="#how-it-works">So funktioniert es</a></li>
+      <li><a href="#command-line">Kommandozeile</a></li>
+      <li><a href="#build">Selbst bauen</a></li>
+    </ol>
+  </nav>
+
+  <div class="doc">
+    <section aria-labelledby="install">
+      <h2 id="install">Installieren</h2>
+      <p>Du brauchst Windows 11 auf einem 64-Bit-PC (x64) und ein Mikrofon. Windows 10 geht nicht: Eine einzelne App abzugreifen braucht Windows-Build 20348 oder neuer. ARM-PCs gehen noch nicht.</p>
+      <ol>
+        <li><a href="{{download}}">{{file}} herunterladen</a> ({{size}}) und ausführen.</li>
+        <li>Lass <b>Somike jetzt mit meinem Standardmikrofon verbinden</b> angehakt. Windows fragt einmal nach Administratorrechten, und der Ton setzt kurz aus, während Windows-Audio neu startet.</li>
+        <li>Somike startet. Wähl eine App und drück <b>Go live</b>.</li>
+      </ol>
+      <p>Das Setup installiert Somike nach <code>C:\Program Files\Somike</code> mit einem Eintrag im Startmenü. Fehlt die Microsoft Edge WebView2 Runtime, installiert das Setup sie mit; das Fenster von Somike braucht sie.</p>
+      <div class="note">
+        <h3>Windows warnt vor dem Setup</h3>
+        <p>Somike ist noch nicht code-signiert. Meldet SmartScreen „Der Computer wurde durch Windows geschützt“, klick auf <b>Weitere Informationen</b> und dann <b>Trotzdem ausführen</b>. Ist die <b>intelligente App-Steuerung</b> an, blockiert Windows unsignierte Programme ganz, und Somike läuft nicht.</p>
+      </div>
+      <p>Zum Prüfen des Downloads vergleich seinen SHA-256-Wert mit dem auf der <a href="{{release}}">Release-Seite</a>: <code>Get-FileHash {{file}}</code> in PowerShell. Für diese Version ist es <code>{{sha256}}</code>.</p>
+    </section>
+
+    <section aria-labelledby="microphone">
+      <h2 id="microphone">Mikrofon einrichten</h2>
+      <p>Somike muss einmal mit einem Mikrofon verbunden werden. Hast du im Setup den Haken drin gelassen, ist es schon mit deinem Standardmikrofon verbunden.</p>
+      <p>Für ein anderes Mikrofon wählst du es unten im Fenster aus und klickst auf <b>Set up</b>. Windows fragt nach Administratorrechten, und der Ton setzt kurz aus. Das machst du einmal pro Mikrofon; deine anderen Apps nutzen das Mikrofon weiter wie bisher.</p>
+    </section>
+
+    <section aria-labelledby="app-audio">
+      <h2 id="app-audio">Eine App ins Mikro spielen</h2>
+      <ol>
+        <li>Spiel etwas ab: Spotify, ein Video, ein Spiel. Apps, die Ton machen, erscheinen als Kacheln mit ihrem Symbol. <b>All system audio</b> ist immer da.</li>
+        <li>Klick auf die Kachel der App.</li>
+        <li>Drück <b>Go live</b>, oder überall <kbd>Strg</kbd> <kbd>Alt</kbd> <kbd>M</kbd>, auch im Spiel. Dieselben Tasten schalten es wieder aus.</li>
+      </ol>
+      <p>Läuft die App noch nicht, zeigt Somike <b>Waiting</b> und verbindet sich, sobald sie startet. Starten die App oder Windows-Audio neu, verbindet sich Somike von selbst wieder. Deine Auswahl bleibt beim nächsten Start erhalten.</p>
+      <ul>
+        <li><b>Volume</b> stellt ein, wie laut die App im Mikro ist (bis 200 %). Deine Stimme ändert sich dadurch nicht.</li>
+        <li><b>Mute my voice</b> schickt nur die App.</li>
+        <li><b>Microphone</b> ist das Mikrofon, in das Somike spielt.</li>
+      </ul>
+      <div class="note">
+        <h3>Vorsicht mit All system audio im Call</h3>
+        <p>Alles, was du hörst, geht in dein Mikro, auch die anderen Leute im Call. Die hören sich dann selbst. Nimm lieber eine einzelne App.</p>
+      </div>
+      <p>Eine Verknüpfung kann Somike direkt live starten: <code>somike.exe --source spotify.exe --live</code>, oder <code>--source system</code> für den ganzen Systemton.</p>
+    </section>
+
+    <section aria-labelledby="soundboard">
+      <h2 id="soundboard">Soundboard</h2>
+      <p>Der Tab <b>Soundboard</b> spielt kurze Sounds in dein Mikro, per Klick oder Tastenkürzel, egal ob gerade eine App live ist.</p>
+      <h3>Sounds hinzufügen</h3>
+      <ul>
+        <li><b>Add files</b>, oder Dateien ins Fenster ziehen: MP3, WAV, FLAC, M4A/AAC und WMA. Ogg und Opus gehen mit den kostenlosen <i>Web-Medienerweiterungen</i> aus dem Microsoft Store. Ein Sound darf bis zu 5 Minuten lang sein.</li>
+        <li>Somike kopiert die Dateien nach <code>%LOCALAPPDATA%\Somike\Soundboard</code>. Dein Board funktioniert also weiter, wenn du die Originale verschiebst oder löschst.</li>
+        <li><b>Get sounds</b> sucht schon beim Tippen kostenlose Soundeffekte auf <a href="https://www.myinstants.com">Myinstants</a>, <a href="https://freesound.org">Freesound</a> und <a href="https://commons.wikimedia.org">Wikimedia Commons</a>. Jedes Ergebnis zeigt seine Quelle; ein Klick darauf öffnet die Seite des Sounds. Mit ▶ hörst du vorher rein; das hörst nur du. Woher ein Sound kommt, wird gespeichert und angezeigt.</li>
+      </ul>
+      <div class="note">
+        <h3>Myinstants-Sounds prüfen, bevor du sie öffentlich nutzt</h3>
+        <p>Sounds von Freesound und Wikimedia Commons sind gemeinfrei (CC0): Du darfst sie überall benutzen, ohne Namensnennung. Myinstants-Sounds laden dessen Nutzer ohne Lizenzangabe hoch (<b>Licence unknown</b>). Sie können urheberrechtlich geschützt oder anstößig sein.</p>
+      </div>
+      <h3>Sounds abspielen</h3>
+      <ul>
+        <li>Klick auf einen Sound oder drück sein Tastenkürzel. Es läuft immer nur ein Sound: Ein Druck startet ihn von vorn und stoppt jeden anderen.</li>
+        <li><b>■</b> auf einem laufenden Sound stoppt ihn; <b>Stop all</b> stoppt alles.</li>
+      </ul>
+      <h3>Tastenkürzel</h3>
+      <p>Klick bei einem Sound auf <b>⋯</b> (oder Rechtsklick), dann auf den Knopf fürs Tastenkürzel, und drück die Tasten. Tastenkürzel funktionieren in jeder App, auch in Spielen.</p>
+      <ul>
+        <li>F1 bis F24, der Ziffernblock, Medientasten, <kbd>Pause</kbd> und <kbd>Rollen</kbd> gehen allein.</li>
+        <li>Andere Tasten brauchen <kbd>Strg</kbd>, <kbd>Alt</kbd> oder <kbd>Win</kbd>, damit beim Tippen keine Sounds losgehen.</li>
+        <li><kbd>Strg</kbd> <kbd>Alt</kbd> <kbd>M</kbd> gehört zu Go live.</li>
+        <li>Ein durchgestrichenes Tastenkürzel benutzt schon ein anderes Programm. Nimm ein anderes.</li>
+      </ul>
+      <p><b>Stop all sounds</b> bekommt ein eigenes Tastenkürzel in den Einstellungen über den Sounds.</p>
+      <h3>Lautstärke</h3>
+      <ul>
+        <li><b>In my mic</b>: wie laut die anderen die Sounds hören.</li>
+        <li><b>Hear them myself</b>: Die Sounds laufen auch über deine Lautsprecher oder Kopfhörer, mit eigener Lautstärke.</li>
+      </ul>
+      <p>Name, Symbol, Farbe, Lautstärke und Tastenkürzel eines Sounds: <b>⋯</b> oder Rechtsklick.</p>
+    </section>
+
+    <section aria-labelledby="update">
+      <h2 id="update">Aktualisieren und deinstallieren</h2>
+      <p><b>Aktualisieren</b>: Lade das neue Setup herunter und führ es aus. Es schließt Somike, ersetzt es und behält deine Einstellungen und Sounds. Windows-Audio startet einmal neu, der Ton setzt kurz aus.</p>
+      <p><b>Deinstallieren</b>: <b>Einstellungen → Apps → Installierte Apps → Somike → Deinstallieren</b>. Dabei wird jedes Mikrofon genau so wiederhergestellt, wie es war.</p>
+      <p>Um Somike nur von einem Mikrofon zu entfernen, nimm unten im Fenster <b>⋯ → Remove Somike from this microphone</b>.</p>
+    </section>
+
+    <section aria-labelledby="problems">
+      <h2 id="problems">Probleme</h2>
+      <h3>Die anderen hören die App nicht</h3>
+      <ul>
+        <li>Zeigt Somike <b>Live</b>, und steht auf der Kachel der App <b>Playing</b>?</li>
+        <li>Ist das Mikrofon unten in Somike dasselbe, das deine Voice-App benutzt?</li>
+        <li>Die Rauschunterdrückung in Discord, Teams und anderen Apps kann Musik herausfiltern. Stell sie dort niedriger oder aus (in Discord: Einstellungen <b>Sprache &amp; Video</b>).</li>
+        <li>Apps, die das Mikrofon im exklusiven Modus öffnen, umgehen Somike. Bei Voice-Apps ist das selten.</li>
+      </ul>
+      <h3>Somike zeigt Repair</h3>
+      <p>Treiber-Updates können die Einstellungen des Mikrofons zurücksetzen, dann ist Somike getrennt. Klick auf <b>Repair</b> oder <b>⋯ → Repair microphone connection</b>.</p>
+      <h3>Das Soundboard spielt nichts ab</h3>
+      <p>Auf Windows-N-Editionen fehlt das <b>Media Feature Pack</b>. Du findest es unter <b>Einstellungen → System → Optionale Features</b>. App-Audio funktioniert auch ohne.</p>
+      <h3>Die ganze Kette prüfen</h3>
+      <p>Öffne ein Terminal in <code>C:\Program Files\Somike</code> und führ aus:</p>
+      <pre><code>somike-selftest --modes
+somike-apoctl status</code></pre>
+      <p>Der Selbsttest spielt etwa zehn Sekunden lang einen leisen Testton in dein Mikrofon, verlass also vorher Voice-Calls. Häng bitte beide Ausgaben an eine <a href="{{issue}}bug_report.yml">Fehlermeldung</a>.</p>
+      <p>Logs: <b>⋯ → Open log folder</b>, oder <code>%LOCALAPPDATA%\Somike\somike.log</code> und <code>%ProgramData%\Somike\apo.log</code>.</p>
+    </section>
+
+    <section aria-labelledby="limits">
+      <h2 id="limits">Grenzen</h2>
+      <ul>
+        <li>Ein Mikrofon einzurichten braucht einmal Administratorrechte, und Windows-Audio startet neu.</li>
+        <li>Somike ist noch nicht code-signiert. Die intelligente App-Steuerung und ähnliche Firmenrichtlinien blockieren es.</li>
+        <li>Nur Windows 11 x64. Windows 10 kann keine einzelne App abgreifen; ARM-PCs haben eine Audio-Engine, die Somike noch nicht laden kann.</li>
+        <li>Apps, die das Mikrofon im exklusiven Modus nutzen, bekommen die Mischung nicht.</li>
+        <li>Treiber-Updates können Somike trennen; es merkt das und bietet <b>Repair</b> an.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="how-it-works">
+      <h2 id="how-it-works">So funktioniert es</h2>
+      <ol>
+        <li><b>Abgreifen</b>: <code>somike.exe</code> nimmt die Ausgabe der gewählten App mit der Process-Loopback-Schnittstelle von Windows auf.</li>
+        <li><b>Übertragen</b>: Der Ton geht in einen lock-freien Ringpuffer im gemeinsamen Speicher.</li>
+        <li><b>Mischen</b>: Ein kleines Audio Processing Object (APO), eingetragen als Effekt deines Mikrofons, läuft in der Audio-Engine von Windows. Es mischt den Puffer ins Mikrofonsignal, bevor Windows es an die Apps gibt. So bekommt jede App, die das Mikro aufnimmt, die Mischung, auch im Raw-Modus wie Discord.</li>
+      </ol>
+      <p>Warum das ohne virtuelles Gerät geht und was die Nachteile sind: <a href="{{github}}/blob/main/docs/feasibility.md">Machbarkeitsstudie</a> und <a href="{{github}}/blob/main/docs/architecture.md">Architektur</a> (auf Englisch).</p>
+    </section>
+
+    <section aria-labelledby="command-line">
+      <h2 id="command-line">Kommandozeile</h2>
+      <p>Die Programme in <code>C:\Program Files\Somike</code> können dasselbe wie die App, und mehr:</p>
+      <pre><code>somike-apoctl list                      # Mikrofone und ihr Zustand
+somike-apoctl status                    # ausführliche Diagnose
+somike-apoctl install --dry-run         # zeigt, was sich ändern würde
+somike-apoctl install --restart-audio   # braucht Administratorrechte
+somike-apoctl uninstall --all --restart-audio
+somike-selftest --modes                 # Test der ganzen Kette, spielt einen Testton</code></pre>
+    </section>
+
+    <section aria-labelledby="build">
+      <h2 id="build">Selbst bauen</h2>
+      <p>Somike ist C++20 mit CMake, das Fenster ist HTML in WebView2. Du brauchst Visual Studio 2022 oder neuer mit der C++-Workload. Alles Weitere steht in <a href="{{github}}/blob/main/docs/building.md">docs/building.md</a>; Pull-Requests sind willkommen, siehe <a href="{{github}}/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>.</p>
+    </section>
+  </div>
+</div>

@@ -11,7 +11,7 @@
 namespace somike::core {
 
 // Which audio to capture, using the WASAPI process-loopback virtual device
-// (Windows 10 build 20348+ / Windows 11).
+// (build 20348+: Windows 11, Windows Server 2022 and newer).
 struct CaptureTarget {
     enum class Mode {
         IncludeProcessTree,  // only this process and its children

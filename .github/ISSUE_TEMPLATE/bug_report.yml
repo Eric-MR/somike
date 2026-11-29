@@ -14,7 +14,7 @@ body:
     attributes:
       label: Somike version
       description: The release you downloaded, or the first line printed by `somike-apoctl`.
-      placeholder: 0.2.0-beta.1
+      placeholder: 1.0.0
     validations:
       required: true
 

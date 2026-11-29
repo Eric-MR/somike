@@ -58,6 +58,11 @@ void VoiceMixer::StopAll() {
     }
 }
 
+void VoiceMixer::Clear() {
+    std::scoped_lock lock(mutex_);
+    voices_.clear();
+}
+
 void VoiceMixer::SetVoiceGain(std::uint32_t sound_id, float gain) {
     std::scoped_lock lock(mutex_);
     for (Voice& voice : voices_) {

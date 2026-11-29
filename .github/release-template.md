@@ -12,6 +12,9 @@ Feature Pack* (Settings → System → Optional features).
 3. Somike starts: pick the app you want to hear in your mic and press
    **Go live** (or **Ctrl+Alt+M** anywhere).
 
+Everything else (soundboard, hotkeys, problems) is in the
+[user guide](https://eric-mr.github.io/somike/docs/) on the website.
+
 > [!NOTE]
 > The setup program is **not code-signed yet**. SmartScreen may show "Windows
 > protected your PC": choose **More info → Run anyway**. If *Smart App

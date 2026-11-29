@@ -1,22 +1,23 @@
 # Somike
 
 [![CI](https://github.com/Eric-MR/somike/actions/workflows/ci.yml/badge.svg)](https://github.com/Eric-MR/somike/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/Eric-MR/somike?include_prereleases&sort=semver&label=release)](https://github.com/Eric-MR/somike/releases)
+[![Latest release](https://img.shields.io/github/v/release/Eric-MR/somike?sort=semver&label=release)](https://github.com/Eric-MR/somike/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Platform: Windows 11 x64](https://img.shields.io/badge/platform-Windows%2011%20x64-0078d4)
 
 Route the audio of any Windows application into your **real, physical
 microphone**, so Discord, games and other voice chats receive it as mic
 input. No virtual audio device is created, and the microphone selection in
-your other apps stays exactly as it is.
+your other apps stays exactly as it is. A soundboard with global hotkeys
+plays short sounds into the same microphone.
 
-> [!WARNING]
-> **Beta, not finished.** Somike is in public beta for testing and
-> feedback. The full pipeline works end to end on real hardware
-> (Windows 11 25H2, USB headset microphone; Spotify into Discord), but expect
-> rough edges, and the binaries are not code-signed yet.
-> See [Limitations](#limitations) and please
-> [report what you find](https://github.com/Eric-MR/somike/issues/new/choose).
+**Website, download and user guide: <https://eric-mr.github.io/somike/>**
+(English and German; the home page runs the real interface in your browser).
+
+> [!NOTE]
+> The binaries are **not code-signed yet**: SmartScreen warns once, and
+> Windows blocks Somike completely while *Smart App Control* is on. See
+> [Limitations](#limitations).
 
 ## How it works
 
@@ -49,7 +50,8 @@ Requirements: **Windows 11** (x64) and a microphone. Windows 10 is not
 supported (per-app capture needs build 20348+), nor are ARM64 PCs yet.
 
 1. Download **`Somike-Setup-<version>.exe`** from the
-   [latest release](https://github.com/Eric-MR/somike/releases) and run it.
+   [website](https://eric-mr.github.io/somike/#download) or the
+   [latest release](https://github.com/Eric-MR/somike/releases/latest) and run it.
    Keep **Connect Somike to my default microphone** checked: one Windows
    prompt, and sound pauses for a second. The setup program is not
    code-signed yet, so SmartScreen may warn ("More info → Run anyway"); with
@@ -66,7 +68,7 @@ It is plug and play: if the chosen app is not running yet, Somike shows
 restarts, it reconnects by itself. Volume, "mute my voice" and the microphone
 are on the same screen; your choices are remembered.
 
-![Somike live with Spotify](docs/images/app-live.png)
+![Somike live, playing Spotify into the microphone](docs/images/app-live.png)
 
 To update, run the new setup program (it keeps your settings). To uninstall,
 use *Settings → Apps → Installed apps → Somike*; this also restores every
@@ -112,6 +114,8 @@ a click or a global hotkey, whether or not an app is live at the same time.
   the beginning and stops any other one. **■** on a playing sound stops it.
 - Edit name, icon, colour, volume and hotkey with **⋯** (or a right-click).
 
+![The soundboard tab](docs/images/app-soundboard.png)
+
 ## Building from source
 
 Visual Studio 2022/2026 or the Build Tools with the C++ workload, CMake 3.25+
@@ -138,13 +142,15 @@ release process: [docs/building.md](docs/building.md).
 | `src/apo` | `somike_apo.dll`, the capture APO (thin COM shell around `dsp::Injector`) |
 | `src/apoctl` | `somike-apoctl.exe`, CLI installer and diagnostics |
 | `src/app` | `somike.exe`: Win32 window + WebView2 hosting the HTML UI in `src/app/ui` |
-| `tools` | `somike-selftest` (hardware check), `ui-dev` (UI preview server, app driver, icon) |
+| `tools` | `somike-selftest` (hardware check), `ui-dev` (UI preview server, test matrix, app driver, icon) |
 | `tests` | GoogleTest unit tests |
+| `website` | The GitHub Pages website (plain HTML/CSS/JS, runs `src/app/ui` in the browser), see [website/README.md](website/README.md) |
 | `docs` | Feasibility study, architecture, IPC spec, build guide, ADRs |
-| `.github` | CI and release workflows, issue and pull-request templates |
+| `.github` | CI, release, smoke-test and website workflows, issue and pull-request templates |
 
 ## Documentation
 
+- [User guide](https://eric-mr.github.io/somike/docs/) on the website (also [in German](https://eric-mr.github.io/somike/de/docs/))
 - [Feasibility study](docs/feasibility.md): the technical investigation and alternatives
 - [Architecture](docs/architecture.md): components, threading, failure model, roadmap
 - [IPC protocol](docs/ipc-protocol.md): the shared ring buffer specification
@@ -164,9 +170,10 @@ Please report security problems privately as described in
 
 - **Admin once**: registering an effect on a microphone needs administrator
   rights and an audio-service restart. Routing itself runs unelevated.
-- **Code signing**: with *Smart App Control* or WDAC enforcing, Windows blocks
-  unsigned binaries, including the APO inside `audiodg.exe`. Release builds
-  must be signed.
+- **Not code-signed yet**: SmartScreen warns about the setup program
+  ("More info → Run anyway"). With *Smart App Control* or WDAC enforcing,
+  Windows blocks unsigned binaries completely, including the APO inside
+  `audiodg.exe`, so Somike cannot run there until releases are signed.
 - **Windows 11 only**: per-app capture (process loopback) needs build 20348+,
   which Windows 10 never got. **ARM64** Windows runs a native ARM64 audio
   engine that cannot load the x64 APO; the setup program refuses both.
@@ -176,9 +183,6 @@ Please report security problems privately as described in
 - **Exclusive-mode streams** bypass all effects, so apps that open the mic
   that way (rare for voice apps) don't get the routed audio. Raw-mode capture,
   which Discord uses, is covered.
-- **Upgrading from 0.1.0** (pre-release builds only): that version registered
-  as a stream effect, which raw-mode apps skip. The app shows **Update**; one
-  click (and the Windows prompt) moves it.
 - **Driver updates** may reset the microphone's effect configuration; the app
   detects this and offers **Repair**.
 - Apps' own noise suppression (Discord, Teams...) may filter music; turn it

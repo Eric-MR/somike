@@ -1,0 +1,119 @@
+<!--{"title": "Somike: play any app through your real microphone", "description": "Free Windows 11 app that mixes music, videos, games and soundboard sounds into the microphone you already use. Discord and games hear it. No virtual cable."}-->
+<section class="hero" aria-labelledby="top-title">
+  <div class="pitch">
+    <h1 id="top-title">Play anything through your real mic</h1>
+    <p class="lead">Somike mixes music, videos, games and soundboard sounds into the microphone you already use. Discord, games and every voice chat hear it. No virtual cable, nothing to switch in other apps.</p>
+    <a class="download" href="{{download}}">
+      <strong>Download for Windows 11</strong>
+      <span>Version {{version}}, {{size}}, {{date}}</span>
+    </a>
+    <p class="fine">Free and open source, without ads or an account. <a href="#download">How to install</a></p>
+  </div>
+  <div class="stage">
+    {{mic}}
+    <div class="board" role="group" aria-labelledby="keys-hint">{{keys}}</div>
+    <p class="hint" id="keys-hint">Try it: press 1 to 6 or click a word. Sound on.</p>
+    {{status}}
+  </div>
+</section>
+
+<section class="band ink" id="how" aria-labelledby="how-title">
+  <h2 id="how-title">Your mic stays your mic</h2>
+  <p class="intro">Other tools add a virtual audio device. Then you pick it as your microphone in Discord, in every game and in OBS, and switch back when you're done. Somike works the other way round: it adds a small effect to your real microphone inside Windows Audio and mixes the app in there. Every app that records your mic gets the mix, Discord included.</p>
+  <ol class="path">
+    <li><b>Spotify, a game, a video</b><span>Only the app you pick, or your whole PC</span></li>
+    <li><b>Somike</b><span>Mixes it in, at its own volume</span></li>
+    <li><b>Your mic</b><span>Your voice stays on, or you mute it</span></li>
+    <li><b>Discord, games, OBS</b><span>Hear it as you, nothing to set up</span></li>
+  </ol>
+</section>
+
+<section class="try" aria-label="Try Somike">
+  <div class="try-side try-mic" id="app-audio">
+    <h2>Pick an app. Go live.</h2>
+    <p class="intro">Apps that make sound show up by themselves, with their icon. Click one, press <b>Go live</b>, and it's in your mic.</p>
+    <ul class="points">
+      <li>Not running yet? Somike waits and connects as soon as the app starts. If the app restarts, it reconnects by itself.</li>
+      <li>The app has its own volume in your mic. <b>Mute my voice</b> leaves only the app.</li>
+      <li><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>M</kbd> goes live and back from anywhere, also in a game.</li>
+    </ul>
+    <button type="button" class="try-tab" data-app-tab="mic">Try it: click Spotify, Google Chrome or Discord <span aria-hidden="true">→</span></button>
+  </div>
+  <div class="try-stage">
+    {{appWindow}}
+    <p class="try-caption" id="app-caption" role="status"
+      data-minimized="Minimized. Somike keeps running and comes back in a moment."
+      data-closed="Closed. Somike starts again in a moment."
+      data-crashed="Well, that broke. Somike starts again in a moment.">The real Somike, running in your browser. Here it plays on your speakers instead of into a microphone.</p>
+  </div>
+  <div class="try-side try-sb" id="soundboard">
+    <h2>A soundboard on your keyboard</h2>
+    <p class="intro">Air horn on <kbd>Num 1</kbd>, applause on <span class="nobr"><kbd>Num 2</kbd>.</span> Sounds go straight into your mic, with a click or a key that works in every app. With or without an app playing.</p>
+    <ul class="points">
+      <li><b>Your own sounds.</b> Drag MP3, WAV, FLAC or M4A files onto the window.</li>
+      <li><b>Thousands of free ones.</b> Search as you type, inside the app: public-domain sound effects from Freesound and Wikimedia Commons, and meme sounds from Myinstants.</li>
+      <li><b>One at a time.</b> Pressing a sound again starts it over, so you can spam it.</li>
+      <li><b>Hear them yourself</b> on your headphones, at their own volume.</li>
+    </ul>
+    <button type="button" class="try-tab" data-app-tab="sounds"><span aria-hidden="true">←</span> Open the soundboard. Num 1 plays the air horn, also out here.</button>
+  </div>
+</section>
+
+<section class="band sun" id="download" aria-labelledby="install-title">
+  <h2 id="install-title">Install</h2>
+  <div class="install">
+    <ol class="steps">
+      <li><a href="{{download}}">Download {{file}}</a> and run it.</li>
+      <li>Keep <b>Connect Somike to my default microphone</b> checked. Windows asks for administrator rights once, and your sound pauses for a second.</li>
+      <li>Pick an app and press <b>Go live</b>.</li>
+    </ol>
+    <div class="facts">
+      <div class="note">
+        <h3>Windows may warn you</h3>
+        <p>The setup program isn't code-signed yet. If SmartScreen says “Windows protected your PC”, click <b>More info</b>, then <b>Run anyway</b>. With Smart App Control on, Windows blocks it completely.</p>
+      </div>
+      <h3>You need</h3>
+      <ul>
+        <li>Windows 11, 64-bit (x64). Windows 10 and ARM PCs don't work.</li>
+        <li>A microphone. Any kind should do; <a href="{{issue}}compatibility.yml">tell us if yours works</a>.</li>
+      </ul>
+      <p>To update, run the new setup program; your settings stay. Uninstalling in <b>Settings → Apps</b> puts every microphone back the way it was.</p>
+      <p>Every version is installed, started, updated and uninstalled automatically on fresh Windows machines before it's published.</p>
+      <p class="hash">SHA-256 of {{file}}: <code>{{sha256}}</code></p>
+      <p><a href="{{github}}/releases">All versions and what changed</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="band sun" id="questions" aria-labelledby="faq-title">
+  <h2 id="faq-title">Questions</h2>
+  <div class="faq">
+    <div>
+      <h3>What does it cost?</h3>
+      <p>Nothing. Somike is free and open source under the MIT license, without ads or accounts.</p>
+    </div>
+    <div>
+      <h3>Does it touch my games or Discord?</h3>
+      <p>No. Nothing is injected into other apps. Somike works inside Windows Audio, so to them it's simply your microphone.</p>
+    </div>
+    <div>
+      <h3>Why does setup need administrator rights?</h3>
+      <p>Once, to add the effect to your microphone and restart Windows Audio. After that Somike runs as a normal app.</p>
+    </div>
+    <div>
+      <h3>What about Windows 10?</h3>
+      <p>Picking up a single app needs Windows 11 (build 20348 or newer). Windows 10 never got it.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band ink" id="report" aria-labelledby="report-title">
+  <h2 id="report-title">Found a problem? Tell us.</h2>
+  <p class="intro">Every report helps, and so does good news. Reports are GitHub issues; you need a free GitHub account.</p>
+  <ul class="reports">
+    <li><a href="{{issue}}bug_report.yml"><b>Report a bug</b><span>Something doesn't work the way the docs say.</span></a></li>
+    <li><a href="{{issue}}compatibility.yml"><b>Tell us what works</b><span>Your microphone and apps, working or not. Good news helps too.</span></a></li>
+    <li><a href="{{issue}}feature_request.yml"><b>Suggest an idea</b><span>What would make Somike better for you?</span></a></li>
+  </ul>
+  <p class="fine">Found a security problem? Please <a href="{{github}}/security/advisories/new">report it privately</a>. You can also <a href="{{github}}/issues">read the open issues</a>.</p>
+</section>

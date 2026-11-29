@@ -11,7 +11,7 @@
     don't run it on a machine where you use Somike.
 
 .EXAMPLE
-    ./scripts/smoke-test.ps1 -Setup build/installer/Somike-Setup-0.2.0-beta.2.exe
+    ./scripts/smoke-test.ps1 -Setup build/installer/Somike-Setup-1.0.0.exe
 #>
 [CmdletBinding()]
 param(
