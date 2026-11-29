@@ -282,6 +282,12 @@ void Soundboard::Poll() {
 
 void Soundboard::Tick(std::uint64_t now_ms) {
     Poll();
+    // The speakers could not be opened, or went away while playing: those
+    // voices would never advance, so the sound would show as playing forever
+    // and a preview would never end.
+    if (monitor_mixer_.active() && !monitor_.running()) {
+        monitor_mixer_.Clear();
+    }
     if (!preview_item_.empty() && online_[preview_item_] == OnlineState::Previewing &&
         !monitor_mixer_.IsPlaying(kPreviewVoice)) {
         const std::string item = preview_item_;
@@ -330,6 +336,7 @@ void Soundboard::Save() {
 }
 
 void Soundboard::MarkDirty() {
+    ++revision_;
     dirty_ = true;
     save_due_ms_ = ::GetTickCount64() + kSaveDelayMs;
 }
@@ -466,13 +473,17 @@ void Soundboard::RequestDecode(const SoundEntry& entry) {
                 return;  // removed meanwhile
             }
             if (!clip) {
-                broken_.insert(id);
+                if (broken_.insert(id).second) {
+                    ++revision_;
+                }
                 if (play_when_ready_.erase(id) != 0) {
                     Toast("Can't play " + Quoted(entry->name) + ": " + error, true);
                 }
                 return;
             }
-            broken_.erase(id);
+            if (broken_.erase(id) != 0) {
+                ++revision_;
+            }
             clips_[id] = {clip, ++use_counter_};
             if (play_when_ready_.erase(id) != 0) {
                 StartVoice(*entry, clip);
@@ -615,9 +626,16 @@ void Soundboard::AddEntry(ImportResult& result) {
     MarkDirty();
 }
 
+void Soundboard::DiscardCopiedFile(const ImportResult& result) const {
+    if (!result.file.empty()) {
+        ::DeleteFileW((sounds_dir_ + L"\\" + W(result.file)).c_str());
+    }
+}
+
 void Soundboard::FinishImport(ImportResult result, ImportBatch& batch) {
     --batch.pending;
     if (!result.error.empty() || library_.sounds.size() >= kMaxSounds) {
+        DiscardCopiedFile(result);
         batch.failures.push_back(Quoted(result.name) + ": " +
                                  (result.error.empty() ? std::string("the soundboard is full") : result.error));
     } else {
@@ -979,7 +997,13 @@ void Soundboard::AddOnline(const std::string& item_id) {
         result.online_item = item.id;
         result.credit = SoundCredit{item.title, item.creator, item.license, item.landing_url};
         return [this, result = std::move(result)]() mutable {
-            if (!result.error.empty() || library_.sounds.size() >= kMaxSounds || Find(result.id) != nullptr) {
+            if (result.error.empty() && library_.sounds.size() >= kMaxSounds) {
+                result.error = "the soundboard is full";
+            } else if (result.error.empty() && Find(result.id) != nullptr) {
+                result.error = "please try again";  // id taken meanwhile (astronomically unlikely)
+            }
+            if (!result.error.empty()) {
+                DiscardCopiedFile(result);
                 SetOnline(result.online_item, OnlineState::Failed);
                 Toast("Could not add " + Quoted(result.name) + ": " + result.error, true);
                 return;

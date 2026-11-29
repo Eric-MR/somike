@@ -40,6 +40,9 @@ public:
     // `source` must stay valid until Stop() returns (or the destructor runs).
     void Start(IRenderSource& source);
     void Stop() noexcept;
+    // False once the stream closed: idle, stopped, or the device could not be
+    // opened or went away. The source is then no longer pulled.
+    [[nodiscard]] bool running() const;
 
 private:
     void Run(IRenderSource* source, HANDLE stop_event);
@@ -47,7 +50,7 @@ private:
     bool FinishIfIdle();
 
     std::uint32_t idle_ms_;
-    std::mutex mutex_;
+    mutable std::mutex mutex_;
     std::thread thread_;
     win32::UniqueHandle stop_event_;
     bool running_ = false;  // guarded by mutex_

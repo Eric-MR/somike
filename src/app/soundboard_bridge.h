@@ -22,7 +22,9 @@
 
 #include <windows.h>
 
+#include <cstdint>
 #include <functional>
+#include <optional>
 #include <set>
 #include <string>
 #include <utility>
@@ -74,7 +76,16 @@ private:
     std::vector<std::pair<int, std::string>> registered_;  // hotkey id -> sound id ("" = stop all)
     std::set<std::string> hotkey_failed_;                  // sound ids, "" = the stop-all key
     std::string applied_hotkeys_;
-    std::string last_library_;
+    std::uint64_t hotkeys_generation_ = 0;  // changes whenever hotkey_failed_ may change
+    // What the last library push was built from: the library JSON is only
+    // built again when one of these changed (it can hold 500 sounds).
+    struct LibraryStamp {
+        std::uint64_t revision = 0;
+        std::uint64_t hotkeys = 0;
+        bool ready = false;
+        bool operator==(const LibraryStamp&) const = default;
+    };
+    std::optional<LibraryStamp> pushed_library_;
     std::string last_playing_;
 };
 

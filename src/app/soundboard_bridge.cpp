@@ -91,7 +91,7 @@ void SoundboardBridge::Detach() {
 void SoundboardBridge::OnUiReady() {
     ui_ready_ = true;
     capturing_ = false;
-    last_library_.clear();
+    pushed_library_.reset();
     last_playing_.clear();
     ApplyHotkeys();
     PushLibrary(true);
@@ -258,6 +258,7 @@ void SoundboardBridge::ApplyHotkeys() {
     }
     UnregisterHotkeys();
     hotkey_failed_.clear();
+    ++hotkeys_generation_;
     applied_hotkeys_ = signature;
     if (hwnd_ == nullptr || capturing_) {
         return;  // while the UI records a new hotkey, the old ones must not fire
@@ -304,6 +305,11 @@ void SoundboardBridge::PushLibrary(bool force) {
     if (!ui_ready_) {
         return;
     }
+    const LibraryStamp stamp{soundboard_.revision(), hotkeys_generation_, controller_.mic_ready()};
+    if (!force && pushed_library_ == stamp) {
+        return;  // nothing the message is built from changed
+    }
+    pushed_library_ = stamp;
     const SoundLibrary& library = soundboard_.library();
     json sounds = json::array();
     for (const SoundEntry& s : library.sounds) {
@@ -338,12 +344,7 @@ void SoundboardBridge::PushLibrary(bool force) {
             {"stopHotkeyFailed", hotkey_failed_.contains("")}}},
           {"sounds", std::move(sounds)}}},
     };
-    std::string text = Dump(message);
-    if (!force && text == last_library_) {
-        return;
-    }
-    last_library_ = text;
-    Post(last_library_);
+    Post(Dump(message));
 }
 
 void SoundboardBridge::PushPlaying(bool force) {
