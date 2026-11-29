@@ -6,6 +6,25 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **My mic** tab: change how your own voice sounds in every app, also while
+  Somike is closed.
+  - **Volume** from -24 to +24 dB. **Set it for me** listens for 4 seconds and
+    picks it. **Prevent distortion** (a limiter) catches loud peaks.
+  - **Noise suppression** with [RNNoise](https://github.com/xiph/rnnoise), a
+    small neural network, with adjustable strength. It delays your voice by
+    about 20 ms.
+  - **Cut low rumble** (below 80 Hz), **Even out my voice** (a compressor) and
+    a **Noise gate**. **Use recommended** turns on good settings for voice
+    chat.
+  - A live level meter shows the right range and tells you if you are too
+    quiet or too loud. **Hear myself** plays your mic the way others hear it.
+    Both use the microphone only while the tab is open, and nothing is
+    recorded.
+  - Only the limiter is on at first, so an update does not change how you
+    sound, except for peaks above -1 dBFS.
+- `THIRD-PARTY-NOTICES.md` with the licences of the included components.
+
 ## [1.0.0] - 2026-11-29
 
 First stable release. Somike is no longer labelled beta: app audio and the

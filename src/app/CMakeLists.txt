@@ -42,6 +42,8 @@ add_library(somike_app_core STATIC
     soundboard_library.h
     task_runner.cpp
     task_runner.h
+    voice_controller.cpp
+    voice_controller.h
 )
 target_include_directories(somike_app_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(somike_app_core
@@ -64,6 +66,8 @@ set(SOMIKE_UI_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/app.js
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/soundboard.css
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/soundboard.js
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/voice.css
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/voice.js
     ${CMAKE_CURRENT_SOURCE_DIR}/somike.ico
 )
 # The UI is embedded via the .rc file; rebuild it when a UI file changes.

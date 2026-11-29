@@ -81,6 +81,55 @@ struct alignas(64) ConsumerBlock {
     std::uint32_t channels;
 };
 
+// ---------------------------------------------------------------------------
+// Voice processing (Somike 1.1, additive to version 1)
+// ---------------------------------------------------------------------------
+// The user's microphone settings (volume, noise suppression, ...). They live
+// in space that version 1 reserved and kept zero, and an all-zero block means
+// "no processing", so an older APO simply ignores them and a newer APO passes
+// the microphone through until an app has published settings. Unlike the
+// producer block they do not depend on the producer heartbeat: they are
+// preferences, applied whenever the microphone runs, also while the app is
+// closed (the ring file keeps them across restarts).
+inline constexpr std::uint32_t kVoiceMagic = 0x45434F56;  // "VOCE" (little-endian)
+
+enum VoiceFlag : std::uint32_t {
+    kVoiceHighPass = 1u << 0,          // remove rumble below ~80 Hz
+    kVoiceNoiseSuppression = 1u << 1,  // RNNoise
+    kVoiceGate = 1u << 2,              // silence below a threshold
+    kVoiceCompressor = 1u << 3,        // even out the level
+    kVoiceLimiter = 1u << 4,           // keep peaks below -1 dBFS
+};
+inline constexpr std::uint32_t kVoiceKnownFlags = 0x1F;
+
+// Written only by the app. Fields from `flags` to `gate_threshold_db_bits` are
+// published with a sequence lock: `sequence` is odd while a write is in
+// progress, and readers discard a copy during which it changed.
+struct alignas(64) VoiceBlock {
+    std::uint32_t magic;                   // kVoiceMagic once settings were published
+    std::uint32_t sequence;                // seqlock counter
+    std::uint32_t flags;                   // VoiceFlag bits
+    std::uint32_t gain_db_bits;            // float, input volume in dB
+    std::uint32_t suppression_bits;        // float, noise suppression strength 0..1
+    std::uint32_t gate_threshold_db_bits;  // float, gate threshold in dBFS
+    std::uint64_t meter_request_ms;        // GetTickCount64() while the app shows a level meter
+};
+
+// Written by consumer instances while the app requests a meter (recent
+// `VoiceBlock::meter_request_ms`); otherwise left alone so an idle microphone
+// does not keep dirtying the shared page. Diagnostics only.
+struct alignas(64) VoiceMeterBlock {
+    std::uint64_t heartbeat_ms;       // last update
+    std::uint32_t level_db_bits;      // float, peak meter after volume, before the gate (dBFS)
+    std::uint32_t output_db_bits;     // float, peak meter of the processed microphone (dBFS)
+    std::uint32_t reduction_db_bits;  // float, >= 0: gain reduction of compressor and limiter
+    std::uint32_t speech_bits;        // float, speech probability 0..1, negative if unknown
+    std::uint32_t gate_open;          // 0/1
+    std::uint32_t active_flags;       // VoiceFlag bits actually running on this endpoint
+    std::uint32_t sample_rate;        // endpoint format of the publishing instance
+    std::uint32_t channels;
+};
+
 struct RegionHeader {
     std::uint32_t magic;
     std::uint32_t version;
@@ -91,6 +140,8 @@ struct RegionHeader {
     std::uint32_t reserved[10];
     ProducerBlock producer;
     ConsumerBlock consumer;
+    VoiceBlock voice;
+    VoiceMeterBlock voice_meter;
 };
 
 #if defined(_MSC_VER)
@@ -100,7 +151,12 @@ struct RegionHeader {
 static_assert(std::is_standard_layout_v<RegionHeader>);
 static_assert(std::is_trivially_copyable_v<RegionHeader>);
 static_assert(sizeof(RegionHeader) <= kHeaderBytes);
-static_assert(offsetof(RegionHeader, producer) % 64 == 0);
+// The offsets are part of the cross-process ABI (docs/ipc-protocol.md).
+static_assert(offsetof(RegionHeader, producer) == 64);
+static_assert(offsetof(RegionHeader, consumer) == 128);
+static_assert(offsetof(RegionHeader, voice) == 192);
+static_assert(offsetof(RegionHeader, voice_meter) == 256);
+static_assert(sizeof(VoiceBlock) == 64 && sizeof(VoiceMeterBlock) == 64);
 static_assert(std::atomic_ref<std::uint64_t>::is_always_lock_free,
               "64-bit atomics must be lock-free to be usable across processes");
 static_assert(std::atomic_ref<std::uint32_t>::is_always_lock_free);

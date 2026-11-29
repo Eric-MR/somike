@@ -33,6 +33,8 @@ namespace {
 
 constexpr UINT_PTR kTickTimer = 1;
 constexpr UINT kTickMs = 250;
+constexpr UINT_PTR kMeterTimer = 2;  // only while the "My mic" tab is visible
+constexpr UINT kMeterMs = 50;
 constexpr int kHotkeyId = 1;
 constexpr UINT WM_APP_INSTALLER_DONE = WM_APP + 1;
 constexpr int kExitRefused = 3;  // somike-apoctl: would displace a driver effect
@@ -62,6 +64,8 @@ constexpr UiFile kUiFiles[] = {
     {L"/app.js", IDR_UI_APP_JS, L"text/javascript; charset=utf-8"},
     {L"/soundboard.css", IDR_UI_SOUNDBOARD_CSS, L"text/css; charset=utf-8"},
     {L"/soundboard.js", IDR_UI_SOUNDBOARD_JS, L"text/javascript; charset=utf-8"},
+    {L"/voice.css", IDR_UI_VOICE_CSS, L"text/css; charset=utf-8"},
+    {L"/voice.js", IDR_UI_VOICE_JS, L"text/javascript; charset=utf-8"},
 };
 
 // Takes ownership of a CoTaskMem string.
@@ -207,6 +211,7 @@ LRESULT WebWindow::HandleMessage(UINT message, WPARAM wparam, LPARAM lparam) {
     switch (message) {
         case WM_SIZE:
             ResizeWebView();
+            UpdateVoiceVisibility();  // minimized: close the microphone
             return 0;
         case WM_MOVE:
             if (webview_controller_) {
@@ -234,6 +239,8 @@ LRESULT WebWindow::HandleMessage(UINT message, WPARAM wparam, LPARAM lparam) {
         case WM_TIMER:
             if (wparam == kTickTimer) {
                 Tick();
+            } else if (wparam == kMeterTimer) {
+                PushVoiceMeter();
             }
             return 0;
         case WM_HOTKEY:
@@ -268,6 +275,8 @@ LRESULT WebWindow::HandleMessage(UINT message, WPARAM wparam, LPARAM lparam) {
             return 0;
         case WM_DESTROY:
             ::KillTimer(hwnd_, kTickTimer);
+            voice_tab_open_ = false;
+            UpdateVoiceVisibility();
             if (hotkey_registered_) {
                 ::UnregisterHotKey(hwnd_, kHotkeyId);
             }
@@ -446,6 +455,8 @@ void WebWindow::ConfigureWebView() {
                 args->get_ProcessFailedKind(&kind);
                 log::Error(L"WebView2 process failed (kind {}); reloading the UI", static_cast<int>(kind));
                 ui_ready_ = false;
+                voice_tab_open_ = false;
+                UpdateVoiceVisibility();
                 if (webview_) {
                     webview_->Reload();
                 }
@@ -530,10 +541,18 @@ void WebWindow::OnWebMessage(const std::string& json, const std::vector<std::wst
         soundboard_bridge_.HandleCommand(cmd, json, dropped_files);
         return;
     }
+    if (cmd.starts_with("mic.")) {
+        OnVoiceCommand(*command, json);
+        return;
+    }
     if (cmd == "ready") {
         ui_ready_ = true;
         sent_icons_.clear();
         last_state_json_.clear();
+        // A fresh page: it reports again whether the "My mic" tab is open.
+        voice_tab_open_ = false;
+        UpdateVoiceVisibility();
+        PushVoiceState(true);
         soundboard_bridge_.OnUiReady();
     } else if (cmd == "selectSource") {
         controller_.SelectSource(id);
@@ -573,8 +592,86 @@ void WebWindow::Tick() {
     controller_.Tick(::GetTickCount64());
     PushIcons();
     PushState(false);
+    PushVoiceState(false);
     soundboard_bridge_.Tick();
     UpdateTitle();
+}
+
+// ---------------------------------------------------------------------------
+// "My mic" tab
+// ---------------------------------------------------------------------------
+void WebWindow::OnVoiceCommand(const UiCommand& command, const std::string& json) {
+    const std::string& cmd = command.cmd;
+    const dsp::VoiceParams current = controller_.voice_params();
+    if (cmd == "mic.set") {
+        dsp::VoiceParams params = current;
+        if (ApplyVoiceSettings(json, params)) {
+            controller_.SetVoiceParams(params);
+        }
+    } else if (cmd == "mic.recommended") {
+        dsp::VoiceParams params = dsp::VoiceParams::Recommended();
+        params.gain_db = current.gain_db;  // depends on the microphone, not on taste
+        params.gate_threshold_db = current.gate_threshold_db;
+        controller_.SetVoiceParams(params);
+    } else if (cmd == "mic.reset") {
+        controller_.SetVoiceParams(dsp::VoiceParams{});
+    } else if (cmd == "mic.visible" && command.flag) {
+        voice_tab_open_ = *command.flag;
+        UpdateVoiceVisibility();
+    } else if (cmd == "mic.monitor" && command.flag) {
+        controller_.voice().SetMonitor(*command.flag);
+    } else if (cmd == "mic.ready") {
+        PushVoiceState(true);
+        return;
+    } else if (cmd == "mic.openPrivacy") {
+        ::ShellExecuteW(hwnd_, L"open", L"ms-settings:privacy-microphone", nullptr, nullptr, SW_SHOWNORMAL);
+        return;
+    } else {
+        log::Warn(L"Unknown UI command '{}'", text::FromUtf8(cmd));
+        return;
+    }
+    PushVoiceState(false);
+}
+
+void WebWindow::UpdateVoiceVisibility() {
+    // The microphone is only open while its level is really on screen.
+    const bool visible = voice_tab_open_ && ui_ready_ && hwnd_ != nullptr && !::IsIconic(hwnd_);
+    if (visible == controller_.voice().meter_visible()) {
+        return;
+    }
+    controller_.voice().SetMeterVisible(visible, controller_.selected_microphone_id());
+    last_meter_json_.clear();
+    if (visible) {
+        ::SetTimer(hwnd_, kMeterTimer, kMeterMs, nullptr);
+    } else {
+        ::KillTimer(hwnd_, kMeterTimer);
+    }
+    PushVoiceState(false);
+}
+
+void WebWindow::PushVoiceState(bool force) {
+    if (!ui_ready_ || !webview_) {
+        return;
+    }
+    VoiceController& voice = controller_.voice();
+    std::string json =
+        SerializeVoiceState(controller_.voice_params(), voice.monitoring(), voice.test_state());
+    if (!force && json == last_voice_json_) {
+        return;
+    }
+    last_voice_json_ = std::move(json);
+    PostJson(last_voice_json_);
+}
+
+void WebWindow::PushVoiceMeter() {
+    if (!ui_ready_ || !webview_) {
+        return;
+    }
+    std::string json = SerializeVoiceMeter(controller_.voice().ReadMeter(::GetTickCount64()));
+    if (json != last_meter_json_) {
+        last_meter_json_ = std::move(json);
+        PostJson(last_meter_json_);
+    }
 }
 
 void WebWindow::PushState(bool force) {

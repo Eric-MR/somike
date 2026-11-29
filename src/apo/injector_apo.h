@@ -2,10 +2,11 @@
 // endpoint effect (EFX) so that raw-mode streams receive it too.
 //
 // Loaded by audiodg.exe into every capture stream of the microphone endpoint
-// it is registered on. It is a thin COM shell around dsp::Injector:
+// it is registered on. It is a thin COM shell around dsp::CaptureEffect:
 //   * format negotiation: 32-bit float, in place, input == output format
-//   * LockForProcess: configures the injector and maps the shared ring
-//   * APOProcess (real-time): mixes ring audio into the microphone buffer
+//   * LockForProcess: configures the effect and maps the shared ring
+//   * APOProcess (real-time): applies the user's voice settings to the
+//     microphone, then mixes ring audio into it
 //
 // Design rule: whatever goes wrong, fall back to passing the microphone
 // through untouched. Failing calls count towards Windows' "disable system
@@ -21,7 +22,7 @@
 #include <atomic>
 
 #include "somike/common/mapped_file.h"
-#include "somike/dsp/injector.h"
+#include "somike/dsp/capture_effect.h"
 
 namespace somike::apo {
 
@@ -115,7 +116,7 @@ private:
     UINT32 max_frames_ = 0;
 
     win32::MappedFile ring_;
-    dsp::Injector injector_;
+    dsp::CaptureEffect effect_;  // voice chain + injector
 };
 
 }  // namespace somike::apo

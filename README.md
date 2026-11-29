@@ -9,7 +9,8 @@ Route the audio of any Windows application into your **real, physical
 microphone**, so Discord, games and other voice chats receive it as mic
 input. No virtual audio device is created, and the microphone selection in
 your other apps stays exactly as it is. A soundboard with global hotkeys
-plays short sounds into the same microphone.
+plays short sounds into the same microphone, and the **My mic** tab makes
+your own voice louder, quieter and cleaner in every app.
 
 **Website, download and user guide: <https://eric-mr.github.io/somike/>**
 (English and German; the home page runs the real interface in your browser).
@@ -116,6 +117,33 @@ a click or a global hotkey, whether or not an app is live at the same time.
 
 ![The soundboard tab](docs/images/app-soundboard.png)
 
+## My mic
+
+The **My mic** tab changes how your own voice sounds. It works in every app,
+also in Discord, and stays active while Somike is closed. App audio and
+sounds are not affected.
+
+- **Your level** shows how loud you are and marks the right range. **Hear
+  myself** plays your mic the way others hear it (use headphones). The tab
+  uses your microphone only while it is open, and records nothing.
+- **Volume**: from -24 to +24 dB. **Set it for me** listens for 4 seconds
+  while you talk and picks the volume. **Prevent distortion** catches loud
+  peaks, so a higher volume doesn't crackle.
+- **Noise suppression**: removes fans, keyboards and other background noise
+  with [RNNoise](https://github.com/xiph/rnnoise), a small neural network
+  that runs on your PC. It delays your voice by about 20 ms. A lower
+  **Strength** sounds more natural.
+- **Cut low rumble** (below 80 Hz), **Even out my voice** (quiet parts
+  louder, loud parts softer) and a **Noise gate** that mutes the mic while
+  you don't speak. Its threshold is the line on the level.
+- **Use recommended** turns on good settings for voice chat and keeps your
+  volume.
+
+With noise suppression on here, turn it off in Discord and other apps, so
+your voice isn't processed twice. The settings apply to every microphone
+Somike is set up on. Why it works this way:
+[ADR 0007](docs/adr/0007-voice-processing.md).
+
 ## Building from source
 
 Visual Studio 2022/2026 or the Build Tools with the C++ workload, CMake 3.25+
@@ -135,7 +163,7 @@ release process: [docs/building.md](docs/building.md).
 | Path | What |
 |------|------|
 | `src/protocol` | Header-only shared-memory layout and APO identity (single source of truth) |
-| `src/dsp` | Portable, unit-tested core: ring writer/reader, resampler, mixer, `Injector` |
+| `src/dsp` | Portable, unit-tested core: ring writer/reader, resampler, mixer, `Injector`, the voice chain (`VoiceChain`) |
 | `src/common` | Small Win32 helpers (handles, registry, mapping, logging) |
 | `src/installer` | Endpoint inspection, install planning, elevated system changes with backup |
 | `src/core` | App engine: device/session discovery, loopback capture, router, settings |
@@ -192,4 +220,5 @@ Please report security problems privately as described in
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Included components and their licences:
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

@@ -57,6 +57,7 @@
     refreshed: "App list refreshed",
     noLogs: "This is the website version: it has no log folder",
     noFolder: "This is the website version: your sounds stay in this browser tab",
+    noMic: "This is the website version: it doesn't use your microphone",
     connected: "Connected. Somike is ready.",
     searchFailed: "Couldn't reach Openverse. Check your connection and try again.",
     tooLong: (name) => `“${name}” is longer than 5 minutes`,
@@ -491,6 +492,17 @@
         }, 1800);
         break;
 
+      case "mic.ready": return pushVoice();
+      case "mic.set": Object.assign(voice.settings, m.settings); return pushVoice();
+      case "mic.recommended":
+        Object.assign(voice.settings, { highPass: true, noiseSuppression: true, suppression: 1, gate: false, compressor: true, limiter: true });
+        return pushVoice();
+      case "mic.reset": voice.settings = { ...VOICE }; return pushVoice();
+      case "mic.visible": return showVoice(!!m.value);
+      case "mic.monitor":
+        if (m.value) toast(TOAST.noMic);
+        return pushVoice();  // the switch goes back to off
+
       case "sb.play": case "sb.test": return playSound(m.id);
       case "sb.stop": if (board && board.id === m.id) stopSound(); return;
       case "sb.stopAll": return stopSound();
@@ -522,6 +534,38 @@
       default: return;
     }
     pushState();
+  }
+
+  // ------------------------------------------------------------ my mic
+
+  // The website never opens a microphone. The level of an imaginary speaker
+  // reacts to the volume, noise suppression and the gate like in the app.
+  const VOICE = { gainDb: 0, highPass: false, noiseSuppression: false, suppression: 1, gate: false, gateDb: -50, compressor: false, limiter: true };
+  const voice = { settings: { ...VOICE }, level: -60, timer: 0 };
+
+  function pushVoice() {
+    // "Hear myself" stays off: there is nothing to hear.
+    toUi({ type: "mic.state", settings: { ...voice.settings }, monitor: false, test: voice.timer ? "running" : "off" });
+  }
+
+  function showVoice(visible) {
+    clearInterval(voice.timer);
+    voice.timer = visible ? setInterval(tickVoice, 50) : 0;
+    voice.level = -60;
+    pushVoice();
+  }
+
+  function tickVoice() {
+    const s = voice.settings;
+    const t = performance.now() / 1000;
+    const talking = t % 7 < 5 && Math.sin(t * 9) > -0.6;
+    const raw = (talking ? -23 + 5 * Math.sin(t * 23) : s.noiseSuppression ? -75 : -48) + s.gainDb;
+    voice.level = Math.max(raw, voice.level - 1);
+    toUi({
+      type: "mic.meter", live: true, effect: true, effectMissing: false, level: voice.level, output: voice.level,
+      reduction: 0, speech: s.noiseSuppression ? (talking ? 0.95 : 0.05) : -1,
+      gateOpen: !s.gate || voice.level >= s.gateDb, suppressing: s.noiseSuppression,
+    });
   }
 
   // ------------------------------------------------------------ levels and endings

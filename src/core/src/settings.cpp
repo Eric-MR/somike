@@ -36,6 +36,21 @@ bool ParseBool(std::string_view value, bool fallback) {
     return fallback;
 }
 
+// The whole value must be a number; otherwise `fallback`.
+float ParseFloat(std::string_view value, float fallback) {
+    float number = 0.0f;
+    const auto [end, error] = std::from_chars(value.data(), value.data() + value.size(), number);
+    return error == std::errc{} && end == value.data() + value.size() ? number : fallback;
+}
+
+const char* Bool(bool value) { return value ? "true" : "false"; }
+
+std::string Fixed(float value, int decimals) {
+    char text[32];
+    std::snprintf(text, sizeof(text), "%.*f", decimals, static_cast<double>(value));
+    return text;
+}
+
 }  // namespace
 
 Settings ParseSettings(std::string_view text) {
@@ -68,8 +83,25 @@ Settings ParseSettings(std::string_view text) {
             }
         } else if (key == "mute_microphone") {
             settings.mute_microphone = ParseBool(value, settings.mute_microphone);
+        } else if (key == "voice_gain_db") {
+            settings.voice.gain_db = ParseFloat(value, settings.voice.gain_db);
+        } else if (key == "voice_high_pass") {
+            settings.voice.high_pass = ParseBool(value, settings.voice.high_pass);
+        } else if (key == "voice_noise_suppression") {
+            settings.voice.noise_suppression = ParseBool(value, settings.voice.noise_suppression);
+        } else if (key == "voice_suppression") {
+            settings.voice.suppression = ParseFloat(value, settings.voice.suppression);
+        } else if (key == "voice_gate") {
+            settings.voice.gate = ParseBool(value, settings.voice.gate);
+        } else if (key == "voice_gate_threshold_db") {
+            settings.voice.gate_threshold_db = ParseFloat(value, settings.voice.gate_threshold_db);
+        } else if (key == "voice_compressor") {
+            settings.voice.compressor = ParseBool(value, settings.voice.compressor);
+        } else if (key == "voice_limiter") {
+            settings.voice.limiter = ParseBool(value, settings.voice.limiter);
         }
     }
+    settings.voice = dsp::SanitizeVoiceParams(settings.voice);
     return settings;
 }
 
@@ -82,6 +114,15 @@ std::string SerializeSettings(const Settings& settings) {
     text += "microphone=" + text::ToUtf8(settings.microphone_id) + "\n";
     text += std::string("inject_gain=") + gain + "\n";
     text += std::string("mute_microphone=") + (settings.mute_microphone ? "true" : "false") + "\n";
+    const dsp::VoiceParams& v = settings.voice;
+    text += "voice_gain_db=" + Fixed(v.gain_db, 1) + "\n";
+    text += std::string("voice_high_pass=") + Bool(v.high_pass) + "\n";
+    text += std::string("voice_noise_suppression=") + Bool(v.noise_suppression) + "\n";
+    text += "voice_suppression=" + Fixed(v.suppression, 2) + "\n";
+    text += std::string("voice_gate=") + Bool(v.gate) + "\n";
+    text += "voice_gate_threshold_db=" + Fixed(v.gate_threshold_db, 1) + "\n";
+    text += std::string("voice_compressor=") + Bool(v.compressor) + "\n";
+    text += std::string("voice_limiter=") + Bool(v.limiter) + "\n";
     return text;
 }
 

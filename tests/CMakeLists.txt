@@ -18,18 +18,25 @@ add_executable(somike_tests
     app/sound_catalog_test.cpp
     app/somike_exe_imports_test.cpp
     app/soundboard_library_test.cpp
+    app/voice_controller_test.cpp
     common/registry_codec_test.cpp
     core/audio_file_test.cpp
     core/process_tree_test.cpp
     core/settings_test.cpp
     dsp/canonical_convert_test.cpp
+    dsp/capture_effect_test.cpp
+    dsp/dynamics_test.cpp
     dsp/frame_pacer_test.cpp
     dsp/injector_test.cpp
     dsp/linear_resampler_test.cpp
     dsp/mixer_test.cpp
+    dsp/noise_suppressor_test.cpp
     dsp/pump_scheduler_test.cpp
+    dsp/rational_resampler_test.cpp
     dsp/ring_test.cpp
+    dsp/voice_chain_test.cpp
     dsp/voice_mixer_test.cpp
+    dsp/voice_settings_test.cpp
     installer/endpoint_id_test.cpp
     installer/install_plan_test.cpp
     support/test_region.h

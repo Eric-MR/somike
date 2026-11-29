@@ -7,6 +7,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="app.css">
   <link rel="stylesheet" href="soundboard.css">
+  <link rel="stylesheet" href="voice.css">
 </head>
 <body>
   <div id="app" class="app" data-view="loading">
@@ -42,6 +43,11 @@
           <rect x="11.3" y="11.3" width="6.2" height="6.2" rx="1.8" fill="currentColor"/></svg>
         Soundboard
         <span class="eq tab-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+      </button>
+      <button id="tab-voice" class="tab" type="button" role="tab" data-tab="voice" aria-selected="false" aria-controls="voice">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h7M14 6h3M3 14h3M10 14h7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          <circle cx="12" cy="6" r="2" fill="currentColor"/><circle cx="8" cy="14" r="2" fill="currentColor"/></svg>
+        My mic
       </button>
     </nav>
 
@@ -187,6 +193,91 @@
       </div>
     </section>
 
+    <!-- My mic: how your own voice sounds in every app (voice.css/js). -->
+    <section id="voice" class="voice" role="tabpanel" aria-labelledby="tab-voice">
+      <div id="vo-banner" class="banner" role="status" hidden>
+        <span id="vo-banner-text"></span>
+        <button id="vo-banner-btn" class="btn btn-small" type="button" hidden></button>
+      </div>
+
+      <section class="card" aria-label="Your level">
+        <div class="card-head">
+          <h2>Your level</h2>
+          <span id="vo-status" class="vo-status" data-tone="idle"><span class="dot"></span><span id="vo-status-text">Listening</span></span>
+        </div>
+        <div id="vo-meter" class="vo-meter" role="meter" aria-label="Microphone level" aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-60">
+          <div class="vo-good" aria-hidden="true"></div>
+          <div class="vo-fill" aria-hidden="true"></div>
+          <div class="vo-peak" aria-hidden="true"></div>
+          <div id="vo-gate-mark" class="vo-gate-mark" aria-hidden="true" hidden></div>
+        </div>
+        <div class="vo-scale" aria-hidden="true">
+          <span style="left:0">-60</span><span style="left:33.333%">-40</span><span style="left:66.667%">-20</span><span style="left:100%">0 dB</span>
+        </div>
+        <p id="vo-advice" class="vo-advice" role="status">Say something at your normal volume.</p>
+        <div class="row vo-monitor">
+          <div class="row-label"><span>Hear myself</span><small>How others hear you. Use headphones</small></div>
+          <label class="switch"><input id="vo-monitor" type="checkbox" aria-label="Hear myself"><span class="track"></span></label>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Volume">
+        <div class="card-head vo-volume-head">
+          <h2>Volume</h2>
+          <output id="vo-gain-out" class="vo-gain-out" for="vo-gain">0 dB</output>
+          <button id="vo-auto" class="btn btn-small" type="button" title="Measures your voice for 4 seconds and picks the right volume">Set it for me</button>
+        </div>
+        <input id="vo-gain" class="vo-gain" type="range" min="-24" max="24" step="1" value="0" aria-label="Microphone volume" title="Double-click: back to 0 dB">
+        <div class="vo-gain-scale" aria-hidden="true"><span>Quieter</span><span>Normal</span><span>Louder</span></div>
+        <div class="row">
+          <div class="row-label"><span>Prevent distortion</span><small>Catches peaks, so louder never crackles</small></div>
+          <label class="switch"><input id="vo-limiter" type="checkbox" data-setting="limiter" aria-label="Prevent distortion"><span class="track"></span></label>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Clean up your voice">
+        <div class="card-head">
+          <h2>Clean up</h2>
+          <button id="vo-recommended" class="btn btn-small btn-primary" type="button" title="Good settings for voice chat. Keeps your volume">Use recommended</button>
+        </div>
+        <div class="row">
+          <div class="row-label"><span>Noise suppression</span><small>Removes fans, keyboard and background noise</small></div>
+          <label class="switch"><input id="vo-ns" type="checkbox" data-setting="noiseSuppression" aria-label="Noise suppression"><span class="track"></span></label>
+        </div>
+        <div id="vo-ns-more" class="row vo-sub" hidden>
+          <div class="row-label"><span>Strength</span><small>Lower sounds more natural</small></div>
+          <div class="slider">
+            <input id="vo-strength" type="range" min="10" max="100" step="5" value="100" aria-label="Noise suppression strength">
+            <output id="vo-strength-out" for="vo-strength">100%</output>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-label"><span>Cut low rumble</span><small>Desk bumps, hum and pops below 80 Hz</small></div>
+          <label class="switch"><input id="vo-highpass" type="checkbox" data-setting="highPass" aria-label="Cut low rumble"><span class="track"></span></label>
+        </div>
+        <div class="row">
+          <div class="row-label"><span>Even out my voice</span><small>Quiet parts louder, loud parts softer</small></div>
+          <label class="switch"><input id="vo-compressor" type="checkbox" data-setting="compressor" aria-label="Even out my voice"><span class="track"></span></label>
+        </div>
+        <div class="row">
+          <div class="row-label"><span>Noise gate</span><small>Mutes your mic while you don't speak</small></div>
+          <label class="switch"><input id="vo-gate" type="checkbox" data-setting="gate" aria-label="Noise gate"><span class="track"></span></label>
+        </div>
+        <div id="vo-gate-more" class="row vo-sub" hidden>
+          <div class="row-label"><span>Opens at</span><small>The line on the level above</small></div>
+          <div class="slider">
+            <input id="vo-threshold" type="range" min="-60" max="-10" step="1" value="-50" aria-label="Noise gate threshold">
+            <output id="vo-threshold-out" for="vo-threshold">-50 dB</output>
+          </div>
+        </div>
+      </section>
+
+      <div class="vo-foot">
+        <p>Works in every app that uses your mic, even while Somike is closed. If you use noise suppression here, turn it off in Discord and other apps, so your voice isn't processed twice.</p>
+        <button id="vo-reset" class="btn btn-small" type="button">Reset all</button>
+      </div>
+    </section>
+
     <button id="sb-stopall" class="sb-stopall" type="button" hidden>
       <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2" fill="currentColor"/></svg>
       Stop all <kbd id="sb-stopall-key" hidden></kbd>
@@ -311,5 +402,6 @@
   </div>
   <script src="app.js"></script>
   <script src="soundboard.js"></script>
+  <script src="voice.js"></script>
 </body>
 </html>

@@ -59,6 +59,11 @@ private:
     void OnWebMessage(const std::string& json, const std::vector<std::wstring>& dropped_files = {});
     void Tick();
     void PushState(bool force);
+    // "My mic" tab: commands ("mic.*"), settings pushes and the fast meter.
+    void OnVoiceCommand(const UiCommand& command, const std::string& json);
+    void PushVoiceState(bool force);
+    void PushVoiceMeter();
+    void UpdateVoiceVisibility();
     void PushIcons();
     void PostJson(const std::string& json);
     void Toast(const std::wstring& text, bool error);
@@ -78,6 +83,9 @@ private:
     Microsoft::WRL::ComPtr<ICoreWebView2> webview_;
     bool ui_ready_ = false;
     std::string last_state_json_;
+    std::string last_voice_json_;
+    std::string last_meter_json_;
+    bool voice_tab_open_ = false;  // reported by the UI
     std::set<std::string> sent_icons_;
     IconCache icons_;
     std::wstring title_;

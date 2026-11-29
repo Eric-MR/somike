@@ -54,6 +54,19 @@ All integers are little-endian. Fields marked *atomic* are accessed with
 | 152 | 8 | `resyncs` *atomic add* | consumers | |
 | 160 | 4 | `sample_rate` | consumers | endpoint format of last active instance |
 | 164 | 4 | `channels` | consumers | |
+| **192** | | **VoiceBlock** (64 bytes) | app only | microphone settings, see below |
+| 192 | 4 | `magic` *atomic* = `0x45434F56` ("VOCE") | app | 0 = never published: no processing |
+| 196 | 4 | `sequence` *atomic* | app | sequence lock: odd while a write is in progress |
+| 200 | 4 | `flags` *atomic* | app | 1 high-pass, 2 noise suppression, 4 gate, 8 compressor, 16 limiter |
+| 204 | 4 | `gain_db_bits` *atomic* | app | float, -24..24 dB |
+| 208 | 4 | `suppression_bits` *atomic* | app | float, 0..1 |
+| 212 | 4 | `gate_threshold_db_bits` *atomic* | app | float, -80..-10 dBFS |
+| 216 | 8 | `meter_request_ms` *atomic* | app | `GetTickCount64()` while the app shows a level meter |
+| **256** | | **VoiceMeterBlock** (64 bytes) | any APO instance | diagnostics only |
+| 256 | 8 | `heartbeat_ms` *atomic* | consumers | last update |
+| 264 | 16 | level, output, gain reduction, speech probability *atomic* | consumers | 4 floats: dBFS, dBFS, dB, 0..1 (negative: unknown) |
+| 280 | 8 | `gate_open`, `active_flags` *atomic* | consumers | |
+| 288 | 8 | `sample_rate`, `channels` *atomic* | consumers | |
 | 4096 | 262144 | samples | producer | `capacity_frames x 2 x float32` |
 
 Frame `n` lives at sample offset `(n & (capacity - 1)) * 2`.
@@ -89,8 +102,30 @@ compile-time constants, never with header values, gains are clamped to
 `[0, 4]` (non-finite becomes 0 for inject and 1 for mic), and output samples
 are clamped to `[-1, 1]` with NaN replaced by 0.
 
+## Voice settings and meter
+
+The settings are preferences: they apply whenever the microphone runs, with
+or without a producer heartbeat, and also while the app is closed (the file
+keeps them across restarts).
+
+- **App**: sets `sequence` to the next odd number, release fence, writes
+  `flags` to `gate_threshold_db_bits`, then stores the next even `sequence`
+  and `magic` (release). An odd value left by a crashed writer is rounded up.
+- **APO**, once per block: nothing to do if `sequence` did not change.
+  Otherwise it copies the fields between two reads of `sequence`. If the value
+  is odd or differs, it keeps its previous settings and tries again in the
+  next block. Values are clamped; non-finite ones become the defaults.
+- **Meter**: while `meter_request_ms` is at most 1.5 s old, APO instances
+  publish their levels every 30 ms. Otherwise they leave the block alone, so
+  an open microphone does not keep writing to the file. With several active
+  microphones, the last writer wins.
+
 ## Versioning rules
 
 Any change to layout or semantics bumps `kVersion`, which changes the file
 name (`ring-v2.bin`) and is installed side by side. A consumer that finds an
 incompatible header passes the microphone through.
+
+The exception is an addition that older builds can ignore: it uses header
+space that has always been zero, and all zeros must mean "off". The voice
+blocks were added this way.

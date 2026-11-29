@@ -23,7 +23,9 @@
 | once per microphone, before the split into modes: |                  |
 |   driver -> EFX (endpoint fx): somike_apo.dll     |                  |
 |                              InjectorApo (COM)    |                  |
-|                                -> dsp::Injector   |                  |
+|                                -> dsp::CaptureEffect                 |
+|                                  1. dsp::VoiceChain (own voice, "My mic")
+|                                  2. dsp::Injector |                  |
 |                                     |- dsp::RingReader  -------------+
 |                                     |- dsp::LinearResampler (rate + drift)
 |                                     '- dsp::MixInto (channels, gains)
@@ -39,11 +41,11 @@ somike-apoctl.exe (elevated via UAC, one-time):
 | Library / binary | Responsibility | Depends on |
 |---|---|---|
 | `somike::protocol` (header-only) | Shared-memory layout, constants, APO identity | - |
-| `somike::dsp` | Ring writer/reader, resampler, mixer, `Injector`; soundboard `VoiceMixer`, offline sinc converter, `FramePacer` and `PumpScheduler` (when the soundboard pump writes). **No Win32**, fully unit-tested | protocol |
+| `somike::dsp` | Ring writer/reader, resampler, mixer, `Injector`; soundboard `VoiceMixer`, offline sinc converter, `FramePacer` and `PumpScheduler` (when the soundboard pump writes); `CaptureEffect` (all the APO does), `VoiceChain` (high-pass, RNNoise, volume, gate, compressor, limiter; ADR 0007) and the voice settings transport. **No Win32**, fully unit-tested | protocol, RNNoise |
 | `somike::common` | RAII handles, HRESULT text, registry, file mapping, paths, logging. No shell32/user32 (linked into the APO) | protocol |
 | `somike::installer` | Endpoint IDs, FxProperties snapshot, **pure install planner**, elevated operations with backup/restore | common, dsp |
 | `somike::core` | Device + session enumeration, process-loopback capture, `Router` (ring producer, mixes the soundboard in), audio file decoding (Media Foundation), `RenderStream` (playback on the default device), settings, injector status, elevated-tool launcher | common, dsp, installer |
-| `somike_apo.dll` | COM APO shell around `dsp::Injector` | dsp, common |
+| `somike_apo.dll` | COM APO shell around `dsp::CaptureEffect` | dsp, common |
 | `somike-apoctl.exe` | CLI: list/status/install/uninstall | core, installer |
 | `somike_app_core` | `AppController` (plug-and-play logic: app grouping by process tree, live state machine with auto re-attach), `app_state` (the UI JSON contract, unit-tested), icon cache; `Soundboard` (library file, imports, decode cache, Openverse and Myinstants catalogue, WinHTTP downloads, background `TaskRunner`) | core |
 | `somike.exe` | `WebWindow`: Win32 window hosting WebView2; serves the embedded HTML UI (`src/app/ui`) from `https://app.somike/` with a strict CSP, bridges JSON messages | app_core, WebView2 loader (static) |
@@ -70,6 +72,12 @@ can be tested without hardware or administrator rights.
 - **Soundboard**: decoding and downloads run on `TaskRunner` workers (COM MTA);
   results come back to the UI thread through a window message. The monitor
   output (`RenderStream`) opens on demand and closes after 3 s of silence.
+- **My mic** (`VoiceController`): publishes the voice settings when they
+  change and restores them if the ring has lost them. While the tab is
+  on screen, a capture thread (`MicCapture`) keeps the selected microphone
+  open and the UI gets levels every 50 ms; "hear myself" passes the audio to
+  a `RenderStream` through a lock-free FIFO. Both stop when the tab or window
+  is hidden.
 - **UI thread** (STA, required by WebView2): owns `AppController` and ticks it
   every 250 ms (sources every 1.5 s, injector status every 1 s); pushes the UI
   state as JSON only when it changed. `Router` start/stop/gain calls are
@@ -87,6 +95,9 @@ can be tested without hardware or administrator rights.
 |---|---|
 | Ring file missing / unmappable / incompatible version | APO passes the mic through |
 | App not routing, crashed, or hung (heartbeat > 500 ms) | pass-through at full mic gain (a crash while "mute my voice" was on cannot leave the mic muted) |
+| No voice settings published, or a write in progress | no voice processing, or the previous settings |
+| Microphone format the noise suppression can't handle (over 8 channels, unusual rate) | only that stage is skipped |
+| An older APO is still loaded after an update | it ignores the voice settings; the app notices missing levels and offers **Repair** |
 | Ring runs dry | silence padding, re-prime to the target latency |
 | Consumer far behind (> 150 ms) | jump to the target latency (40 ms) |
 | Clock drift between source and microphone | proportional controller nudges the resampling ratio (max +-0.5 %) |

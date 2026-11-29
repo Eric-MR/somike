@@ -5,6 +5,8 @@
 #include <string>
 #include <string_view>
 
+#include "somike/dsp/voice_settings.h"
+
 namespace somike::core {
 
 // User preferences, persisted as UTF-8 "key=value" lines:
@@ -14,11 +16,20 @@ namespace somike::core {
 //   microphone={0.0.1.00000000}.{...}
 //   inject_gain=1.00
 //   mute_microphone=false
+//   voice_gain_db=0.0
+//   voice_high_pass=false
+//   voice_noise_suppression=false
+//   voice_suppression=1.00
+//   voice_gate=false
+//   voice_gate_threshold_db=-50.0
+//   voice_compressor=false
+//   voice_limiter=true
 struct Settings {
     std::wstring source_executable;  // empty: all system audio
     std::wstring microphone_id;      // empty: default capture device
     float inject_gain = 1.0f;        // 0.0 .. 2.0
     bool mute_microphone = false;
+    dsp::VoiceParams voice;          // the "My mic" tab
 
     bool operator==(const Settings&) const = default;
 };
