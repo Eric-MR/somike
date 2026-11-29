@@ -7,7 +7,7 @@
   with C++* workload (MSVC v14.3x+, Windows SDK 10.0.22621+; developed with
   MSVC 14.52 and SDK 10.0.26100)
 - CMake 3.25+ and Ninja (`winget install Kitware.CMake Ninja-build.Ninja`)
-- Network access on first configure (GoogleTest, nlohmann/json and the
+- Network access on first configure (GoogleTest, nlohmann/json, RNNoise and the
   WebView2 SDK are fetched and hash-checked)
 - Node.js 20+ for the UI tools (`tools/ui-dev`) and the website (`website`)
 

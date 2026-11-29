@@ -8,6 +8,7 @@ add_library(somike_core STATIC
     src/elevated_tool.cpp
     src/injector_status.cpp
     src/loopback_capture.cpp
+    src/mic_capture.cpp
     src/process_tree.cpp
     src/render_stream.cpp
     src/router.cpp

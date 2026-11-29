@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.25)
 project(Somike
     VERSION 1.0.0
     DESCRIPTION "Route application audio into a physical microphone on Windows"
-    LANGUAGES CXX RC
+    LANGUAGES C CXX RC  # C: RNNoise (cmake/Rnnoise.cmake)
 )
 
 # Pre-release label ("" for a final release). The full version string is
@@ -69,4 +69,4 @@ endif()
 # somike.exe, somike-apoctl.exe and somike_apo.dll must stay side by side.
 install(TARGETS somike somike_apoctl somike_selftest RUNTIME DESTINATION .)
 install(TARGETS somike_apo LIBRARY DESTINATION .)
-install(FILES README.md LICENSE CHANGELOG.md DESTINATION .)
+install(FILES README.md LICENSE THIRD-PARTY-NOTICES.md CHANGELOG.md DESTINATION .)

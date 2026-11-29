@@ -24,6 +24,7 @@
 #include "somike/core/injector_status.h"
 #include "somike/core/router.h"
 #include "somike/core/settings.h"
+#include "voice_controller.h"
 
 namespace somike::app {
 
@@ -59,6 +60,12 @@ public:
     void SetInjectGain(float gain);
     void SetMuteMicrophone(bool mute);
     void SelectMicrophone(const std::wstring& id);
+
+    // The "My mic" tab: applied at once in every app that uses a microphone
+    // Somike is set up on, and kept while Somike is closed.
+    void SetVoiceParams(const dsp::VoiceParams& params);
+    [[nodiscard]] const dsp::VoiceParams& voice_params() const noexcept { return settings_.voice; }
+    [[nodiscard]] VoiceController& voice() noexcept { return voice_; }
 
     // One-time setup progress; the window runs the elevated installer.
     void SetSetupProgress(bool busy, std::wstring message, bool error);
@@ -101,6 +108,7 @@ private:
     bool settings_dirty_ = false;
     core::Router router_;
     Soundboard soundboard_;  // after router_: detaches from it before the router goes
+    VoiceController voice_;
 
     std::vector<SourceEntry> sources_;
     std::wstring source_id_;  // empty: nothing chosen yet (first run)

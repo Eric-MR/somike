@@ -257,7 +257,7 @@ ${Object.values(LANGUAGES).flatMap(({ dir }) => PAGES.map((page) => `  <url><loc
 function buildApp(version, hash) {
   const dir = join(out, "app");
   mkdirSync(dir, { recursive: true });
-  const files = ["app.css", "soundboard.css", "app.js", "soundboard.js"];
+  const files = ["app.css", "soundboard.css", "voice.css", "app.js", "soundboard.js", "voice.js"];
   for (const file of files) cpSync(join(ui, file), join(dir, file));
   cpSync(join(src, "app-host.js"), join(dir, "host.js"));
   let index = readFileSync(join(ui, "index.html"), "utf8");

@@ -111,5 +111,65 @@ TEST(AppState, RejectsMalformedCommands) {
     EXPECT_FALSE(wrong_type->number);
 }
 
+TEST(AppState, VoiceStateMatchesTheUiContract) {
+    dsp::VoiceParams params = dsp::VoiceParams::Recommended();
+    params.gain_db = 4.5f;
+    params.gate_threshold_db = -42.0f;
+    const json message = json::parse(SerializeVoiceState(params, true, MicTestState::NoAccess));
+    EXPECT_EQ(message["type"], "mic.state");
+    EXPECT_EQ(message["settings"]["gainDb"], 4.5);
+    EXPECT_EQ(message["settings"]["highPass"], true);
+    EXPECT_EQ(message["settings"]["noiseSuppression"], true);
+    EXPECT_EQ(message["settings"]["suppression"], 1.0);
+    EXPECT_EQ(message["settings"]["gate"], false);
+    EXPECT_EQ(message["settings"]["gateDb"], -42.0);
+    EXPECT_EQ(message["settings"]["compressor"], true);
+    EXPECT_EQ(message["settings"]["limiter"], true);
+    EXPECT_EQ(message["monitor"], true);
+    EXPECT_EQ(message["test"], "noaccess");
+}
+
+TEST(AppState, VoiceMeterMatchesTheUiContract) {
+    UiVoiceMeter meter;
+    meter.live = true;
+    meter.from_effect = true;
+    meter.level_db = -23.46f;
+    meter.gate_open = false;
+    meter.suppressing = true;
+    const json message = json::parse(SerializeVoiceMeter(meter));
+    EXPECT_EQ(message["type"], "mic.meter");
+    EXPECT_EQ(message["live"], true);
+    EXPECT_EQ(message["effect"], true);
+    EXPECT_EQ(message["effectMissing"], false);
+    EXPECT_NEAR(message["level"].get<double>(), -23.5, 1e-6);
+    EXPECT_EQ(message["gateOpen"], false);
+    EXPECT_EQ(message["suppressing"], true);
+}
+
+TEST(AppState, VoiceSettingsChangeOnlyTheGivenFields) {
+    dsp::VoiceParams params;
+    params.gate_threshold_db = -42.0f;
+    ASSERT_TRUE(ApplyVoiceSettings(R"({"cmd":"mic.set","settings":{"gainDb":6,"noiseSuppression":true}})", params));
+    EXPECT_FLOAT_EQ(params.gain_db, 6.0f);
+    EXPECT_TRUE(params.noise_suppression);
+    EXPECT_FLOAT_EQ(params.gate_threshold_db, -42.0f);
+    EXPECT_TRUE(params.limiter);
+}
+
+TEST(AppState, VoiceSettingsIgnoreWrongTypesAndClamp) {
+    dsp::VoiceParams params;
+    ASSERT_TRUE(ApplyVoiceSettings(
+        R"({"cmd":"mic.set","settings":{"gainDb":500,"gate":"yes","suppression":null}})", params));
+    EXPECT_FLOAT_EQ(params.gain_db, dsp::kVoiceMaxGainDb);
+    EXPECT_FALSE(params.gate);
+    EXPECT_FLOAT_EQ(params.suppression, 1.0f);
+
+    const dsp::VoiceParams before = params;
+    EXPECT_FALSE(ApplyVoiceSettings("not json", params));
+    EXPECT_FALSE(ApplyVoiceSettings(R"({"cmd":"mic.set"})", params));
+    EXPECT_FALSE(ApplyVoiceSettings(R"({"cmd":"mic.set","settings":3})", params));
+    EXPECT_EQ(params, before);
+}
+
 }  // namespace
 }  // namespace somike::app

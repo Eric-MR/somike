@@ -10,6 +10,7 @@
 #include "somike/common/hresult.h"
 #include "somike/common/log.h"
 #include "somike/common/ring_path.h"
+#include "somike/dsp/detail/denormals.h"
 #include "somike/protocol/apo_identity.h"
 #include "somike/protocol/shared_ring.h"
 
@@ -162,7 +163,7 @@ ULONG InjectorApo::NonDelegatingUnknown::Release() noexcept {
 // IAudioProcessingObject
 // ---------------------------------------------------------------------------
 HRESULT InjectorApo::Reset() noexcept {
-    injector_.Reset();
+    effect_.Reset();
     return S_OK;
 }
 
@@ -170,7 +171,10 @@ HRESULT InjectorApo::GetLatency(HNSTIME* time) noexcept {
     if (time == nullptr) {
         return E_POINTER;
     }
-    *time = 0;  // the microphone signal itself is not delayed
+    // Only noise suppression delays the microphone (20 ms), and it can be
+    // switched on and off while the stream runs; the engine asks once, so
+    // the idle case is reported.
+    *time = 0;
     return S_OK;
 }
 
@@ -299,7 +303,7 @@ HRESULT InjectorApo::LockForProcess(UINT32 input_count, APO_CONNECTION_DESCRIPTO
     max_frames_ = inputs[0]->u32MaxFrameCount;
 
     try {
-        if (!injector_.Configure({sample_rate_, channels_}, max_frames_)) {
+        if (!effect_.Configure({sample_rate_, channels_}, max_frames_)) {
             log::Warn(L"APO: format {} Hz / {} ch / {} frames not supported; passing through",
                       sample_rate_, channels_, max_frames_);
         }
@@ -309,8 +313,9 @@ HRESULT InjectorApo::LockForProcess(UINT32 input_count, APO_CONNECTION_DESCRIPTO
 
     AttachRing();
     locked_ = true;
-    log::Info(L"APO locked: {} Hz, {} ch, max {} frames, ring {}", sample_rate_, channels_,
-              max_frames_, injector_.attached() ? L"attached" : L"unavailable");
+    log::Info(L"APO locked: {} Hz, {} ch, max {} frames, ring {}, noise suppression {}",
+              sample_rate_, channels_, max_frames_, effect_.attached() ? L"attached" : L"unavailable",
+              effect_.voice().noise_suppressor().supported() ? L"available" : L"unavailable");
     return S_OK;
 }
 
@@ -318,14 +323,14 @@ HRESULT InjectorApo::UnlockForProcess() noexcept {
     if (!locked_) {
         return APOERR_ALREADY_UNLOCKED;
     }
-    injector_.Detach();
+    effect_.Detach();
     ring_.Close();
     locked_ = false;
     return S_OK;
 }
 
 void InjectorApo::AttachRing() noexcept {
-    if (!injector_.configured()) {
+    if (!effect_.configured()) {
         return;
     }
     try {
@@ -341,7 +346,7 @@ void InjectorApo::AttachRing() noexcept {
                 return;
             }
         }
-        injector_.Attach(ring_.bytes(), ring_.writable());
+        effect_.Attach(ring_.bytes(), ring_.writable());
     } catch (...) {
         ring_.Close();
     }
@@ -383,7 +388,8 @@ void InjectorApo::APOProcess(UINT32 input_count, APO_CONNECTION_PROPERTY** input
         std::memcpy(target, source, static_cast<std::size_t>(frames) * channels_ * sizeof(float));
     }
 
-    if (injector_.Process(target, frames, silent, ::GetTickCount64())) {
+    const dsp::detail::ScopedFlushDenormals no_denormals;
+    if (effect_.Process(target, frames, silent, ::GetTickCount64())) {
         output->u32BufferFlags = BUFFER_VALID;
     }
 }

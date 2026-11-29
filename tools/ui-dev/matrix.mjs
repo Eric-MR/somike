@@ -24,6 +24,7 @@ const sizes = [
   { name: "wide", width: 1280, height: 900, scale: 1 },        // maximized
 ];
 
+const METER = '.vo-meter[data-peak="true"]';  // the My mic tab shows a level
 const longName = "Super Long Application Name That Never Ends Deluxe Edition 2026";
 const cases = [
   { name: "ready", scenario: "ready" },
@@ -126,6 +127,26 @@ const cases = [
     late: `if (document.querySelector(".sb-result, .sb-skeleton") || !document.querySelector(".sb-results-note")) console.error("cleared search still shows results");`,
   },
   { name: "sb-edit", scenario: "ready", tab: "sounds", query: "&sheet=edit" },
+  // My mic tab (voice.js mock: mic=on|quiet|loud|gate|noaccess|missing).
+  { name: "vo-default", scenario: "ready", tab: "voice", waitFor: METER },
+  { name: "vo-recommended", scenario: "ready", tab: "voice", query: "&mic=on", waitFor: METER },
+  { name: "vo-quiet", scenario: "ready", tab: "voice", query: "&mic=quiet", waitFor: METER },
+  { name: "vo-loud", scenario: "ready", tab: "voice", query: "&mic=loud", waitFor: METER },
+  {
+    // Everything open; the end of the section can be reached by scrolling.
+    name: "vo-gate", scenario: "ready", tab: "voice", query: "&mic=gate", waitFor: METER,
+    late: `const voice = document.getElementById("voice");
+      voice.scrollTop = voice.scrollHeight;
+      const end = document.getElementById("vo-reset").getBoundingClientRect();
+      if (end.bottom > voice.getBoundingClientRect().bottom + 1) console.error("the end of the My mic tab cannot be reached");`,
+  },
+  { name: "vo-noaccess", scenario: "ready", tab: "voice", query: "&mic=noaccess", waitFor: "#vo-banner:not([hidden])" },
+  { name: "vo-effect-missing", scenario: "ready", tab: "voice", query: "&mic=missing", waitFor: "#vo-banner:not([hidden])" },
+  { name: "vo-enhancements", scenario: "enhancements", tab: "voice", waitFor: "#vo-banner:not([hidden])" },
+  {
+    name: "vo-setup", scenario: "setup", tab: "voice",
+    after: `if (document.getElementById("voice").offsetParent) console.error("My mic shows before Somike is set up");`,
+  },
 ];
 
 // Runs in the page: returns a list of layout problems.
@@ -162,7 +183,7 @@ const checkLayout = `(() => {
       if (r.top < 0 || r.bottom > vh + 1) issues.push(sel + " is outside the window vertically");
     }
   }
-  for (const id of ["main", "setup", "soundboard"]) {
+  for (const id of ["main", "setup", "soundboard", "voice"]) {
     const el = document.getElementById(id);
     if (el && visible(el) && el.scrollHeight > el.clientHeight + 1 && getComputedStyle(el).overflowY === "visible") issues.push("#" + id + " content is cut off (no scrolling)");
   }

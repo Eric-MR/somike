@@ -195,8 +195,9 @@
   }
 
   // ------------------------------------------------------------------ tabs
+  const TABS = ["mic", "sounds", "voice"];  // in the order of the tab bar
   function setTab(tab) {
-    const value = tab === "sounds" ? "sounds" : "mic";
+    const value = TABS.includes(tab) ? tab : "mic";
     $("app").dataset.tab = value;
     for (const button of document.querySelectorAll(".tab")) {
       const selected = button.dataset.tab === value;
@@ -577,9 +578,11 @@
     });
     tabs.addEventListener("keydown", (e) => {
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-      const next = $("app").dataset.tab === "sounds" ? "mic" : "sounds";
+      const step = e.key === "ArrowRight" ? 1 : -1;
+      const index = TABS.indexOf($("app").dataset.tab);
+      const next = TABS[(index + step + TABS.length) % TABS.length];
       setTab(next);
-      $(next === "sounds" ? "tab-sounds" : "tab-mic").focus();
+      $(`tab-${next}`).focus();
       e.preventDefault();
     });
 

@@ -60,6 +60,7 @@ AppController::AppController(std::wstring settings_path)
     RefreshMicrophones();
     RefreshSources();
     RefreshInjector();
+    voice_.Apply(settings_.voice);
     if (source_id_.empty()) {
         // First run: preselect whatever is playing right now.
         const auto playing = std::find_if(sources_.begin(), sources_.end(),
@@ -93,6 +94,7 @@ void AppController::Tick(std::uint64_t now_ms) {
     }
     UpdateRoute(now_ms);
     soundboard_.Tick(now_ms);
+    voice_.Tick(now_ms, settings_.voice, mic_id_);
 
     const float peak = router_.routing() ? router_.TakePeak() * settings_.inject_gain : 0.0f;
     level_ = std::max(std::min(peak, 1.0f), level_ * 0.55f);
@@ -332,6 +334,13 @@ void AppController::SetInjectGain(float gain) {
 void AppController::SetMuteMicrophone(bool mute) {
     settings_.mute_microphone = mute;
     router_.SetGains(settings_.inject_gain, settings_.mute_microphone);
+    settings_dirty_ = true;
+    next_save_ms_ = ::GetTickCount64() + kSaveDelayMs;
+}
+
+void AppController::SetVoiceParams(const dsp::VoiceParams& params) {
+    settings_.voice = dsp::SanitizeVoiceParams(params);
+    voice_.Apply(settings_.voice);
     settings_dirty_ = true;
     next_save_ms_ = ::GetTickCount64() + kSaveDelayMs;
 }

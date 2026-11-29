@@ -25,6 +25,7 @@ function receive(message) {
   if (message.type === "state") {
     state = message.state;
     render();
+    document.dispatchEvent(new CustomEvent("somike:state", { detail: state }));  // voice.js
   } else if (message.type === "icons") {
     Object.assign(icons, message.icons);
     lastSourcesKey = "";  // re-render tiles with the new icons
