@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 project(Somike
-    VERSION 0.2.0
+    VERSION 1.0.0
     DESCRIPTION "Route application audio into a physical microphone on Windows"
     LANGUAGES CXX RC
 )
@@ -9,7 +9,7 @@ project(Somike
 # Pre-release label ("" for a final release). The full version string is
 # PROJECT_VERSION + suffix; the release workflow refuses a tag that differs
 # from "v<full version>".
-set(SOMIKE_VERSION_SUFFIX "-beta.3")
+set(SOMIKE_VERSION_SUFFIX "")
 set(SOMIKE_VERSION_FULL "${PROJECT_VERSION}${SOMIKE_VERSION_SUFFIX}")
 
 if(NOT WIN32)
@@ -65,7 +65,7 @@ if(SOMIKE_BUILD_TESTS)
     add_subdirectory(tests)
 endif()
 
-# `cmake --install` produces the portable folder that is also the release zip:
+# `cmake --install` produces the folder the setup program (packaging/somike.iss) installs:
 # somike.exe, somike-apoctl.exe and somike_apo.dll must stay side by side.
 install(TARGETS somike somike_apoctl somike_selftest RUNTIME DESTINATION .)
 install(TARGETS somike_apo LIBRARY DESTINATION .)

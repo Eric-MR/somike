@@ -7,7 +7,7 @@
 | somike.exe (unelevated)                                              |
 |   WebWindow (WebView2 UI) + SoundboardBridge (hotkeys, sb.* JSON)    |
 |     -> AppController (UI-free app logic, settings)                   |
-|          |- Soundboard (library, decode cache, Openverse, downloads)  |
+|          |- Soundboard (library, decode cache, search, downloads)    |
 |          |     |- dsp::VoiceMixer  (5 ms fades)                      |
 |          |     '- core::RenderStream -> speakers (monitor, optional) |
 |          '- core::Router                                             |
@@ -95,8 +95,11 @@ can be tested without hardware or administrator rights.
 
 ## Extension points (roadmap)
 
-- **Code signing + installer** (MSI/WiX): required for Smart App Control
-  machines; the portable `cmake --install` layout already matches.
+- **Code signing**: required for Smart App Control / WDAC machines, which
+  block unsigned binaries (including the APO in `audiodg.exe`). The setup
+  program (Inno Setup, `packaging/somike.iss`) and every binary would be
+  signed in `release.yml` before the smoke tests, e.g. with Azure Trusted
+  Signing.
 - **Tray icon / start with Windows**: `AppController` is UI-free, so a tray
   front-end is additive.
 - **Multiple sources mixed**: the soundboard already shares the ring with the

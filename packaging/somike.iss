@@ -1,8 +1,8 @@
 ; Somike setup program (Inno Setup 6.3 or newer).
 ;
 ; Build it with scripts/build-installer.ps1, which passes:
-;   /DAppVersion=0.2.0-beta.2      full version (with pre-release suffix)
-;   /DAppVersionNumeric=0.2.0      numeric part, for the file version resource
+;   /DAppVersion=1.0.0             full version (with a pre-release suffix such as -beta.1, if any)
+;   /DAppVersionNumeric=1.0.0      numeric part, for the file version resource
 ;   /DPayloadDir=<dir>             output of `cmake --install`
 ;   /DOutputDir=<dir>              where Somike-Setup-<version>.exe is written
 ;   /DWebView2Bootstrapper=<file>  optional: MicrosoftEdgeWebview2Setup.exe,
@@ -38,7 +38,7 @@ AppName=Somike
 AppVersion={#AppVersion}
 AppVerName=Somike {#AppVersion}
 AppPublisher=Somike contributors
-AppPublisherURL=https://github.com/Eric-MR/somike
+AppPublisherURL=https://eric-mr.github.io/somike/
 AppSupportURL=https://github.com/Eric-MR/somike/issues
 AppUpdatesURL=https://github.com/Eric-MR/somike/releases
 AppComments=Plays any app into your real microphone.

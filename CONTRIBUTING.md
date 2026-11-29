@@ -1,7 +1,7 @@
 # Contributing
 
-Thanks for helping! Somike is in beta, so reports from real setups are the
-most valuable contribution:
+Thanks for helping! Reports from real setups (which microphones, apps and
+Windows builds work) are the most valuable contribution:
 
 - **Something broken?** Open a [bug report](https://github.com/Eric-MR/somike/issues/new?template=bug_report.yml)
   with the output of `somike-apoctl status`.
@@ -17,6 +17,8 @@ Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 ```powershell
 ./scripts/build.ps1                 # debug build + unit tests
 ./scripts/build.ps1 -Preset ci      # what CI runs: Release, warnings as errors
+node tools/ui-dev/matrix.mjs        # UI test matrix (with tools/ui-dev/serve.mjs running)
+node website/build.mjs --serve      # the website, see website/README.md
 ```
 
 See [docs/building.md](docs/building.md) for prerequisites and for debugging
@@ -64,7 +66,8 @@ the APO inside `audiodg.exe`.
 
 ## Releases
 
-Versions follow [Semantic Versioning](https://semver.org/); `-beta.N` and
-`-rc.N` versions are published as GitHub pre-releases. Pushing a tag
+Versions follow [Semantic Versioning](https://semver.org/). Versions without
+a suffix (`1.0.0`) are regular GitHub releases; `-beta.N` and `-rc.N`
+versions are published as pre-releases for testing. Pushing a tag
 `v<version>` builds and publishes the release automatically, see
 [docs/building.md](docs/building.md#releases).
