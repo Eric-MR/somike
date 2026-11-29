@@ -23,7 +23,7 @@ const REPO = "Eric-MR/somike";
 const SITE = process.env.SITE_URL || "https://eric-mr.github.io/somike/";
 const BASE = new URL(SITE).pathname;
 // Google Search Console: paste the content of the "HTML tag" it gives you.
-const GOOGLE_VERIFICATION = "";
+const GOOGLE_VERIFICATION = "uNGBR3XMFbu3YuSh85Px-G7HbtkQAoWBFqVYfhqThLE";
 
 const LANGUAGES = {
   en: {
