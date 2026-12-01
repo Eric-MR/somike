@@ -537,6 +537,18 @@ body.social {
 .social h1 { margin-bottom: 24px; font-size: 70px; line-height: 1.02; }
 .social p { margin: 0; font-size: 28px; }
 
+/* ------------------------------------------------------------ Google thumbnail (1200x1200) */
+
+body.search-image {
+  display: grid;
+  place-items: end center;
+  width: 1200px;
+  height: 1200px;
+  margin: 0;
+  overflow: hidden;
+}
+.search-image .mic { width: 680px; margin-bottom: -40px; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }
