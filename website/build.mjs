@@ -125,13 +125,20 @@ async function build(release) {
   const head = (lang, page, meta, root) => {
     const { locale, dir } = LANGUAGES[lang];
     const url = SITE + dir + (page ? page.path : "");
-    const image = `${SITE}assets/social${lang === "en" ? "" : `-${lang}`}.png`;
+    const suffix = lang === "en" ? "" : `-${lang}`;
+    const image = `${SITE}assets/social${suffix}.png`;
+    // Google crops its thumbnail to a square, which cuts off the wide og:image.
+    const square = `${SITE}assets/search${suffix}.png`;
     const software = {
-      "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Somike", url,
+      "@type": "SoftwareApplication", name: "Somike", url, image: square,
       description: meta.description, operatingSystem: "Windows 11", applicationCategory: "MultimediaApplication",
       softwareVersion: release.version, downloadUrl: release.url, datePublished: release.date,
       license: `https://github.com/${REPO}/blob/main/LICENSE`, isAccessibleForFree: true,
       offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
+    };
+    const webPage = {
+      "@context": "https://schema.org", "@type": "WebPage", url, name: meta.title, inLanguage: lang,
+      primaryImageOfPage: square, ...(page && page.path === "" ? { mainEntity: software } : {}),
     };
     return `<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -159,8 +166,8 @@ ${GOOGLE_VERIFICATION ? `<meta name="google-site-verification" content="${escape
 <link rel="preload" href="${root}assets/fonts/radio-canada.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${root}style.css?v=${version("style.css")}">${page && page.path === "" ? `
 <script type="module" src="${root}demo.js?v=${version("demo.js")}"></script>
-<script type="module" src="${root}window.js?v=${version("window.js")}"></script>
-<script type="application/ld+json">${JSON.stringify(software).replace(/</g, "\\u003c")}</script>` : ""}`;
+<script type="module" src="${root}window.js?v=${version("window.js")}"></script>` : ""}${page ? `
+<script type="application/ld+json">${JSON.stringify(webPage).replace(/</g, "\\u003c")}</script>` : ""}`;
   };
 
   const render = (lang, page, source, root, where) => {
@@ -302,6 +309,8 @@ function writeSocial(mic, word) {
   for (const [lang, { words, text }] of Object.entries(LANGUAGES)) {
     writeFileSync(join(socialOut, `${lang}.html`), `<!doctype html><html lang="${lang}"><meta charset="utf-8"><style>${css}</style>
 <body class="social">${micSvg(mic, words, text.micAlt)}<div>${word("SOMIKE")}<h1>${text.headline}</h1><p>${text.sub}</p></div></body></html>`);
+    writeFileSync(join(socialOut, `search-${lang}.html`), `<!doctype html><html lang="${lang}"><meta charset="utf-8"><style>${css}</style>
+<body class="search-image">${micSvg(mic, words, text.micAlt)}</body></html>`);
   }
   writeFileSync(join(socialOut, "icon.html"), `<!doctype html><meta charset="utf-8"><style>body{margin:0}svg{display:block;width:100vw}</style>${read("assets", "favicon.svg")}`);
 }

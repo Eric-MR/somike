@@ -117,7 +117,8 @@ async function shootApp(browser) {
 
 async function shootSocial(browser) {
   const pages = join(here, "..", "build", "website-social");
-  for (const [page, file, width, height] of [["en.html", "social.png", 1200, 630], ["de.html", "social-de.png", 1200, 630], ["icon.html", "icon-192.png", 192, 192]]) {
+  for (const [page, file, width, height] of [["en.html", "social.png", 1200, 630], ["de.html", "social-de.png", 1200, 630],
+    ["search-en.html", "search.png", 1200, 1200], ["search-de.html", "search-de.png", 1200, 1200], ["icon.html", "icon-192.png", 192, 192]]) {
     await browser.open(pathToFileURL(join(pages, page)).href, { width, height });
     await browser.save(join(assets, file));
   }

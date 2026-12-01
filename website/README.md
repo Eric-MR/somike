@@ -46,8 +46,12 @@ the PNG icon from pages the build writes:
 ```powershell
 node website/build.mjs --serve       # keep running
 node website/shots.mjs app           # demo-mic.webp, demo-sounds.webp
-node website/shots.mjs social        # social*.png, icon-192.png
+node website/shots.mjs social        # social*.png, search*.png, icon-192.png
 ```
+
+`social*.png` (1200x630) is the preview in Discord and other apps.
+`search*.png` (1200x1200) is the thumbnail suggested to Google, which crops
+wide images to a square and advises against text in them.
 
 ## The app on the home page
 
@@ -72,3 +76,14 @@ To find the site in Google Search Console, add it as a URL-prefix property,
 choose the *HTML tag* method and paste its `content` value into
 `GOOGLE_VERIFICATION` in `build.mjs`. Then submit
 `https://eric-mr.github.io/somike/sitemap.xml`.
+
+Google takes the [site name](https://developers.google.com/search/docs/appearance/site-names)
+and the [icon](https://developers.google.com/search/docs/appearance/favicon-in-search)
+of a result only from the root of the host (`https://eric-mr.github.io/`),
+never from a subdirectory like `/somike/`. `robots.txt` also only counts
+there. Nothing in this folder can change them: that takes a page at the root
+(the repository `Eric-MR.github.io`) or a custom domain.
+
+Search Console can show "Couldn't fetch" for a GitHub Pages sitemap that is
+fine. Check it with *URL Inspection → Test live URL*. If that succeeds, request
+indexing for the pages one by one; they don't need the sitemap.
